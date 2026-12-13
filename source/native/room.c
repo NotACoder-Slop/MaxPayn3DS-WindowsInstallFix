@@ -512,6 +512,13 @@ static void draw_eye(C3D_RenderTarget *screen,const C3D_Mtx *projection_eye,cons
     C3D_FogGasMode(GPU_NO_FOG,GPU_PLAIN_DENSITY,false);
     effects_draw(!pause_overlay && (mission || (!director.state[0].dead && campaign_reticle_visible() && director.controls && presentation_value(presentation.visibility)>=.5f)),
                  mission!=NULL);
+    unsigned bars=mission?0:presentation_bar_pixels();
+    if(bars){
+        // The LCD's vertical axis is the render target's X axis.
+        C3D_SetScissor(GPU_SCISSOR_INVERT,bars,0,240-bars,400);
+        effects_overlay(projection_location,0x000000ff);
+        C3D_SetScissor(GPU_SCISSOR_DISABLE,0,0,0,0);
+    }
     if(!mission && !director.state[0].dead){effects_overlay(projection_location,presentation_fade());effects_overlay(projection_location,presentation_flash());}
     if(pause_overlay)effects_pause(projection_location);
 }

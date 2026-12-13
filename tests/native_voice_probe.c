@@ -5,6 +5,11 @@ Director director;
 UiSettings ui_settings={.volume=4,.music=3};
 FILE *campaign_file(const char *name){return fopen(name,"rb");}
 void director_pose(unsigned id,Point *p,Point *forward,Point *up){(void)id;(void)forward;(void)up;if(p)*p=(Point){0};}
+bool campaign_bone_frame(unsigned id,const char *bone,Point *p,Point *direction,Point *vertical){
+    (void)direction;(void)vertical;
+    if(id || strcmp(bone,"head"))return false;
+    *p=(Point){1,2,3};return true;
+}
 bool campaign_sound_path(unsigned room,Point ear,unsigned source_room,Point source,const bool *enabled,Point *apparent,float *distance){
     (void)room;(void)ear;(void)source_room;(void)enabled;*apparent=source;*distance=0;return true;
 }
@@ -30,8 +35,35 @@ static void verify_resident_loop(void){
     fclose(bank);bank=NULL;
 }
 
+static void verify_spatial_stops(void){
+    static Record loop={.key="actor/loop",.bytes=4096,.flags=3,.gain=1};
+    EntityState entities[2]={0};
+    EntityDef defs[2]={0};
+    director.state=entities;director.def=defs;director.count=2;
+    records=&loop;record_count=1;ready=true;
+    bank_attached_sound(0,"actor","loop",(Point){0},true,true,"head");
+    bank_attached_sound(0,"actor","loop",(Point){0},true,true,"gun");
+    bank_attached_sound(1,"actor","loop",(Point){0},true,true,"head");
+    assert(scene_count==3);
+    float pan,level;
+    assert(sound_levels(&sounds[0].emitter,&pan,&level) && pan>0);
+    uint8_t saved[3*sizeof(SavedAmbient)];
+    assert(bank_ambient_size()==sizeof saved);
+    bank_store_ambient(saved);
+    assert(bank_restore_ambient(saved,sizeof saved));
+    voices[1]=(Voice){.clip=&loop,.emitter=sounds[0].emitter};
+    voices[2]=(Voice){.clip=&loop,.emitter=sounds[1].emitter};
+    voices[3]=(Voice){.clip=&loop,.emitter={.owner=0}};
+    bank_stop_spatial(0,"head");
+    assert(scene_count==2 && !voices[1].clip && voices[2].clip && voices[3].clip);
+    bank_stop_spatial(0,"");
+    assert(scene_count==1 && sounds[0].emitter.owner==1 && !voices[2].clip && voices[3].clip);
+    bank_clear();ready=false;
+}
+
 int main(void){
     verify_resident_loop();
+    verify_spatial_stops();
     static Record clips[]={
         {.key="dialog/line",.at=100,.bytes=32,.gain=1,.flags=VOICE_EN},
         {.key="dialog/line",.at=200,.bytes=32,.gain=1,.flags=VOICE_RU},

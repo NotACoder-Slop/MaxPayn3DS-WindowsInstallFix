@@ -11,7 +11,7 @@
 #include <string.h>
 enum { FIRST_CHANNEL=4,VOICE_COUNT=8,SAMPLES=2048,BUFFERS=3 };
 typedef struct {char key[80];uint32_t at,bytes;float gain;uint32_t flags;} Record;
-typedef struct {unsigned owner,room;Point position;bool spatial,follow;} Emitter;
+typedef struct {unsigned owner,room;Point position;bool spatial,follow;uint8_t bone;} Emitter;
 typedef struct {
     const Record *clip;Emitter emitter;
     double start;
@@ -182,6 +182,11 @@ static double sound_time(void){
     last_tick=now;return sample_clock;
 }
 static unsigned token(void){if(!++next_token)++next_token;return next_token;}
+static const char *const attachment_names[]={"","head","gun","pelvis"};
+static unsigned sound_bone(const char *name){
+    for(unsigned i=0;i<sizeof attachment_names/sizeof *attachment_names;i++)if(!strcmp(name,attachment_names[i]))return i;
+    return sizeof attachment_names/sizeof *attachment_names;
+}
 static bool sound_levels(const Emitter *e,float *pan,float *attenuation){
     *pan=0;*attenuation=1;
     if(!e->spatial)return true;
@@ -189,7 +194,11 @@ static bool sound_levels(const Emitter *e,float *pan,float *attenuation){
     if(e->follow){
         if(e->owner>=director.count)return false;
         room=director.state[e->owner].room;
-        if(director.def[e->owner].flags&4)pos=director.state[e->owner].position;
+        if(!e->owner || (director.def[e->owner].flags&4)){
+            pos=director.state[e->owner].position;
+            if(e->bone && e->bone<sizeof attachment_names/sizeof *attachment_names)
+                campaign_bone_frame(e->owner,attachment_names[e->bone],&pos,NULL,NULL);
+        }
         else director_pose(e->owner,&pos,NULL,NULL);
     }
     float distance;
@@ -341,7 +350,7 @@ static void effect(Emitter e,const char *group,const char *name,bool force_spati
     e.spatial=e.spatial && (force_spatial || (r->flags&2));
     if(e.spatial){
         if(r->flags&1)for(unsigned i=0;i<scene_count;i++){
-            if(sounds[i].emitter.owner==e.owner && !strcmp(sounds[i].clip->key,key))return;
+            if(sounds[i].emitter.owner==e.owner && sounds[i].emitter.bone==e.bone && !strcmp(sounds[i].clip->key,key))return;
         }
         if(scene_count==scene_capacity){
             unsigned capacity=scene_capacity?2*scene_capacity:8;
@@ -367,13 +376,17 @@ void bank_impact_sound(unsigned owner,unsigned room,Point point,const char *key,
     char sound[80];snprintf(sound,sizeof sound,"%s/%s",key,material);
     if(!strcmp(material,"default") || !find_clip(sound))snprintf(sound,sizeof sound,"%s",key);
     char *name=strchr(sound,'/');if(!name)return;
-    *name++=0;effect((Emitter){owner,room,point,true,false},sound,name,true);
+    *name++=0;effect((Emitter){owner,room,point,true,false,0},sound,name,true);
 }
 void bank_scene_sound(unsigned owner,const char *group,const char *name,Point pos,bool follow,bool force_spatial){
-    if(owner>=director.count)return;
-    effect((Emitter){owner,director.state[owner].room,pos,true,follow},group,name,force_spatial);
+    bank_attached_sound(owner,group,name,pos,follow,force_spatial,"");
 }
-typedef struct {char key[80];Point pos;uint16_t owner,room;uint8_t follow,padding[3];} SavedAmbient;
+void bank_attached_sound(unsigned owner,const char *group,const char *name,Point pos,bool follow,bool force_spatial,const char *bone){
+    if(owner>=director.count)return;
+    effect((Emitter){owner,director.state[owner].room,pos,true,follow,sound_bone(bone)},group,name,force_spatial);
+}
+typedef struct {char key[80];Point pos;uint16_t owner,room;uint8_t follow,bone,padding[2];} SavedAmbient;
+_Static_assert(sizeof(SavedAmbient)==100,"Ambient checkpoint layout");
 size_t bank_ambient_size(void){
     unsigned n=0;for(unsigned i=0;i<scene_count;i++)if(sounds[i].clip->flags&1)n++;
     return n*sizeof(SavedAmbient);
@@ -382,7 +395,7 @@ void bank_store_ambient(void *data){
     uint8_t *out=data;
     for(unsigned i=0;i<scene_count;i++){
         const SceneSound *a=sounds+i;if(!(a->clip->flags&1))continue;
-        SavedAmbient saved={.pos=a->emitter.position,.owner=a->emitter.owner,.room=a->emitter.room,.follow=a->emitter.follow};
+        SavedAmbient saved={.pos=a->emitter.position,.owner=a->emitter.owner,.room=a->emitter.room,.follow=a->emitter.follow,.bone=a->emitter.bone};
         memcpy(saved.key,a->clip->key,sizeof saved.key);
         memcpy(out,&saved,sizeof saved);out+=sizeof saved;
     }
@@ -397,17 +410,24 @@ bool bank_restore_ambient(const void *data,size_t bytes){
         SavedAmbient s;memcpy(&s,in,sizeof s);
         if(!memchr(s.key,0,sizeof s.key) || s.owner>=director.count || s.follow>1 ||
            !isfinite(s.pos.x) || !isfinite(s.pos.y) || !isfinite(s.pos.z)){free(restored);return false;}
-        const Record *r=ready?find_clip(s.key):NULL;
-        if(r && (r->flags&1))restored[used++]=(SceneSound){.clip=r,.emitter={s.owner,s.room,s.pos,true,s.follow!=0},.start=now,.token=token()};
+        const Record *r=restored?find_clip(s.key):NULL;
+        if(r && (r->flags&1))restored[used++]=(SceneSound){.clip=r,.emitter={s.owner,s.room,s.pos,true,s.follow!=0,s.bone},.start=now,.token=token()};
     }
     for(unsigned i=1;i<VOICE_COUNT;i++)if(voices[i].clip && voices[i].emitter.spatial)silence(i);
     free(sounds);sounds=restored;scene_count=used;scene_capacity=restored?count:0;
     return true;
 }
-void bank_stop(unsigned owner) {
+static bool stopped_source(const Emitter *e,unsigned owner,unsigned bone){
+    return e->spatial && e->owner==owner && (!bone || e->bone==bone);
+}
+void bank_stop_spatial(unsigned owner,const char *name) {
     if(!ready)return;
-    for(unsigned i=1;i<VOICE_COUNT;i++)if(voices[i].clip && voices[i].emitter.owner==owner)silence(i);
-    for(unsigned i=scene_count;i>0;i--)if(sounds[i-1].emitter.owner==owner)sounds[i-1]=sounds[--scene_count];
+    unsigned bone=sound_bone(name);
+    if(bone>=sizeof attachment_names/sizeof *attachment_names)return;
+    for(unsigned i=1;i<VOICE_COUNT;i++)
+        if(voices[i].clip && stopped_source(&voices[i].emitter,owner,bone))silence(i);
+    for(unsigned i=scene_count;i>0;i--)
+        if(stopped_source(&sounds[i-1].emitter,owner,bone))sounds[i-1]=sounds[--scene_count];
 }
 void bank_time_scale(float scale) {
     if(scale==effect_rate)return;

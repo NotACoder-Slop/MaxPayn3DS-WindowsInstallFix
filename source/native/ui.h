@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "touch.h"
 
-typedef enum { UI_RESUME, UI_TUTORIAL, UI_CAMPAIGN, UI_TITLE, UI_EXIT, UI_LOAD, UI_SAVE, UI_BONUS, UI_ORIGINAL_TUTORIAL, UI_ANIMATIONS, UI_JOURNAL } UiChoice;
+typedef enum { UI_RESUME, UI_TUTORIAL, UI_CAMPAIGN, UI_TITLE, UI_EXIT, UI_LOAD, UI_SAVE, UI_BONUS, UI_ORIGINAL_TUTORIAL, UI_ANIMATIONS, UI_JOURNAL, UI_PRACTICE } UiChoice;
 typedef struct {
     unsigned char horizontal,vertical,deadzone,volume,inverted,tips,music,scheme,reticle,autoaim,lock,autoswitch,slow_assist,recenter,quickaim,gyro;
     unsigned char gyro_horizontal,gyro_vertical;

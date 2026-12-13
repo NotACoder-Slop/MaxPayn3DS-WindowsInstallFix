@@ -10,6 +10,14 @@ int main(void){
     assert(!npc_waits_for_sight("standandshootstatic","c4_out_jamn",true));
     assert(!npc_waits_for_sight("","enemy_max_payne",true));
     assert(!npc_waits_for_sight("","civilian",false));
+    assert(!npc_can_acquire_enemy("nonreactive","scientist",false));
+    assert(!npc_can_acquire_enemy("idle","scientist",false));
+    assert(!npc_can_acquire_enemy("crouch","scientist",false));
+    assert(!npc_can_acquire_enemy("nonreactive","c5_all_mercenary",true));
+    assert(npc_can_acquire_enemy("idle","c5_all_mercenary",true));
+    assert(npc_can_acquire_enemy("merccombat","c5_all_mercenary",true));
+    assert(npc_can_acquire_enemy("mobstercombat","junkie",false));
+    assert(npc_can_acquire_enemy("standandshootstatic","c5_all_mercenary",true));
     const float radians=.01745329252f;
     // A slow frame just outside the aiming cone used to spend all 50 ms
     // at the turn rate and jump straight past most of the aiming interval.

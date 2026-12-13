@@ -880,7 +880,7 @@ static UiChoice menu_loop(bool paused,bool can_save,UiPauseFrame redraw,void *co
         case ANIMATIONS:return UI_ANIMATIONS;
         case CALIBRATE:calibrate_gyro();dirty=true;break;
         case BONUS:return UI_BONUS;
-        case TRAIN:return UI_TUTORIAL;
+        case TRAIN:return UI_PRACTICE;
         case AUTHORED:return UI_ORIGINAL_TUTORIAL;
         case NEWGAME:selected_mode=(enum GameMode)e->argument;return UI_CAMPAIGN;
         case PRESET:if(ui_settings.scheme!=e->argument){ui_settings.scheme=e->argument;settings_dirty=true;}break;

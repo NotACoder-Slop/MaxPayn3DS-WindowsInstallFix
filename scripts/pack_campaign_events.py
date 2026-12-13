@@ -123,6 +123,15 @@ def item_templates(disc):
     return templates
 
 
+def blast_occlusion(props):
+    # Prop indices match the MPC collision groups and are stable across languages.
+    transparent=bytearray((len(props)+7)//8)
+    for i,prop in enumerate(props):
+        if not prop['config']['block_explosions']:
+            transparent[i//8]|=1<<(i%8)
+    return struct.pack('<4sI',b'BLS1',len(props))+transparent
+
+
 def compile_level(s,out,templates,items,stage,cameras=None):
     # Checkpoints contain string indices. On affected maps retain the old ordering
     # and accept its signature only for an otherwise identical stage definition.
@@ -303,4 +312,7 @@ if __name__=='__main__':
     for path in sorted(args.source.glob('*.json.gz')):
         dest=args.output/(path.name.split('.')[0]+'.evt')
         temp=dest.with_suffix('.partial')
-        compile_level(json.load(gzip.open(path)),temp,templates,items,dest.stem,cameras);temp.replace(dest)
+        with gzip.open(path) as source:
+            level=json.load(source)
+        compile_level(level,temp,templates,items,dest.stem,cameras);temp.replace(dest)
+        temp.write_bytes(blast_occlusion(level['props']));temp.replace(dest.with_suffix('.blast'))

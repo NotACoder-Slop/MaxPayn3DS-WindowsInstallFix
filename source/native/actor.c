@@ -18,7 +18,8 @@ typedef struct { Point rest; uint8_t joint[3], count; float weight[3]; } SkinPoi
 typedef struct { uint32_t point; float u,v; } Corner;
 static float bone_pivot[MAX_BONES][3];
 static unsigned gun_bone;
-static unsigned hit_bones[3];
+static const char *const effect_bones[]={"neck","head","pelvis","shoulders","foot-l","foot-r"};
+static int hit_bones[sizeof effect_bones/sizeof *effect_bones];
 static int16_t bone_parent[MAX_BONES];
 static bool has_hierarchy;
 static Matrix bone_rest[MAX_BONES],bone_inverse[MAX_BONES];
@@ -46,7 +47,7 @@ typedef struct {
     C3D_BufInfo binding[ENEMY_SLOTS];
     C3D_Tex textures[MAX_MATERIALS];
     unsigned texture_count,owned_textures,counts[MAX_MATERIALS];
-    C3D_Tex faces[2];unsigned face_mask,face_part;bool checked_faces;
+    C3D_Tex faces[3];unsigned face_mask,face_part,checked_faces;
     uint8_t part[MAX_MATERIALS];
     PoseStamp last_pose[ENEMY_SLOTS];
 } Rig;
@@ -271,7 +272,7 @@ static bool prepare_buffers(Rig *r,unsigned count) {
 }
 
 static void close_rig(Rig *r) {
-    for(unsigned i=0;i<2;i++)if(r->face_mask&(1u<<i))C3D_TexDelete(r->faces+i);
+    for(unsigned i=0;i<3;i++)if(r->face_mask&(1u<<i))C3D_TexDelete(r->faces+i);
     for (unsigned i=0;i<r->texture_count;i++) if(r->owned_textures&(1u<<i)) C3D_TexDelete(&r->textures[i]);
     for (unsigned i=0;i<ENEMY_SLOTS;i++) if (r->buffer[i]) linearFree(r->buffer[i]);
     if (r->indices) linearFree(r->indices);
@@ -292,11 +293,11 @@ bool actor_load(bool young,bool actor_lights) {
     if(!rig)return false;
     bool ok=fread(arms,sizeof arms,1,rig)==1;
     uint8_t groups[MAX_BONES];
-    size_t n=fread(groups,1,sizeof groups,rig);
+    size_t n=ok?fread(groups,1,sizeof groups,rig):0;
     ok=ok && n>0 && !ferror(rig) && fgetc(rig)==EOF;
     fclose(rig);
     for(unsigned i=0;i<2;i++)if(arms[i].shoulder>=n || arms[i].hand>=n)ok=false;
-    for(unsigned i=0;i<n;i++)if(groups[i]>2)ok=false;
+    for(unsigned i=0;ok && i<n;i++)if(groups[i]>2)ok=false;
     return ok && load_rig(&max_rig,young?"romfs:/young.actor":"romfs:/max.actor",false) && max_rig.mesh.bones==n && prepare_buffers(&max_rig,1);
 }
 bool actor_rifle(void) {
@@ -336,10 +337,18 @@ bool actor_campaign_moves(void) {
     fclose(rest);if(!valid)return false;
     for(unsigned i=0;i<rh.count;i++)bone_inverse[i]=bone_inverse_frame(bone_rest+i);
     FILE *hits=campaign_file("hit_bones.bind");if(!hits)return false;
-    struct {char tag[4];unsigned count,bone[3];} hb;
-    valid=fread(&hb,sizeof hb,1,hits)==1 && !memcmp(hb.tag,"AHB1",4) && hb.count==metadata[0] && fgetc(hits)==EOF;
-    fclose(hits);if(!valid)return false;
-    for(unsigned i=0;i<3;i++){if(hb.bone[i]>=metadata[0])return false;hit_bones[i]=hb.bone[i];}
+    struct {char tag[4];unsigned count;} hb;
+    valid=fread(&hb,sizeof hb,1,hits)==1 && hb.count==metadata[0];
+    unsigned joints=valid && !memcmp(hb.tag,"AHB2",4)?6:valid && !memcmp(hb.tag,"AHB1",4)?3:0;
+    for(unsigned i=0;i<sizeof hit_bones/sizeof *hit_bones;i++){
+        uint32_t joint;
+        hit_bones[i]=-1;
+        if(i<joints){
+            if(fread(&joint,sizeof joint,1,hits)!=1 || joint>=metadata[0]){valid=false;break;}
+            hit_bones[i]=(int)joint;
+        }
+    }
+    valid=valid && joints && fgetc(hits)==EOF;fclose(hits);if(!valid)return false;
     FILE *grip=campaign_file("left_grip.bind");
     has_left_grip=grip && fread(&left_grip,sizeof left_grip,1,grip)==1;
     if(grip)fclose(grip);
@@ -813,11 +822,17 @@ Point actor_attachment(const Player *p,const Animation *a,bool hand) {
     float c=cosf(p->yaw),s=sinf(p->yaw);
     return (Point){p->position.x+c*local.x+s*local.z,p->position.y+local.y,p->position.z-s*local.x+c*local.z};
 }
+static int attachment_joint(const char *name){
+    if(!strcmp(name,"gun"))return max_rig.mesh.socket;
+    if(!strcmp(name,"torso"))return torso.bone;
+    for(unsigned i=0;i<sizeof effect_bones/sizeof *effect_bones;i++)
+        if(!strcmp(name,effect_bones[i]))return hit_bones[i];
+    return -1;
+}
 bool actor_projectile_frame(const Player *p,const Animation *a,const char *name,Point *origin,Point axes[3]){
-    const char *const names[]={"neck","head","pelvis"};unsigned i=0;
-    while(i<3 && strcmp(name,names[i]))i++;
-    if(i==3)return false;
-    unsigned joint=hit_bones[i];Pose posed=pose(a,p->pitch);Matrix skin=animated_bone(&posed,joint);
+    int joint=attachment_joint(name);
+    if(joint<0)return false;
+    Pose posed=pose(a,p->pitch);Matrix skin=animated_bone(&posed,joint);
     Matrix frame=bone_compose_frame(&skin,bone_rest+joint);
     float c=cosf(p->yaw),s=sinf(p->yaw);
     for(unsigned k=0;k<3;k++)axes[k]=(Point){c*frame.row[0][k]+s*frame.row[2][k],frame.row[1][k],-s*frame.row[0][k]+c*frame.row[2][k]};
@@ -826,10 +841,8 @@ bool actor_projectile_frame(const Player *p,const Animation *a,const char *name,
 }
 bool actor_emitter_frame(unsigned slot,unsigned owner,const char *name,Point *origin,Point *forward,Point *up){
     if(slot>CAST_SLOTS || !pose_blends[slot].valid || pose_blends[slot].entity!=owner)return false;
-    const char *const names[]={"neck","head","pelvis"};unsigned i=0;
-    while(i<3 && strcmp(name,names[i]))i++;
-    if(i==3)return false;
-    unsigned joint=hit_bones[i];
+    int joint=attachment_joint(name);
+    if(joint<0)return false;
     Matrix frame=bone_compose_frame(pose_blends[slot].displayed+joint,bone_rest+joint);
     *origin=(Point){frame.row[0][3],frame.row[1][3],frame.row[2][3]};
     *forward=(Point){frame.row[0][2],frame.row[1][2],frame.row[2][2]};
@@ -936,16 +949,17 @@ void actor_prepare(const Animation *a,float pitch,unsigned instance,bool embedde
     }
     GSPGPU_FlushDataCache(buffer,r->ends[embedded_weapon?a->weapon+1:0].corners*sizeof(*buffer));
 }
-static bool load_faces(Rig *r,const char *skin){
-    if(r->checked_faces)return true;
-    char path[96];snprintf(path,sizeof path,"faces/%s.face",skin);
-    FILE *f=campaign_file(path);r->checked_faces=true;
+static bool load_faces(Rig *r,const char *skin,bool grin){
+    unsigned group=grin?4:3;
+    if(r->checked_faces&group)return true;
+    char path[96];snprintf(path,sizeof path,"faces/%s.%s",skin,grin?"grin":"face");
+    FILE *f=campaign_file(path);r->checked_faces|=group;
     if(!f)return true;
     struct {char tag[4];unsigned material,mask;} h;
-    bool ok=fread(&h,sizeof h,1,f)==1 && !memcmp(h.tag,"MPF1",4) && h.material<r->texture_count && h.mask<=3;
+    bool ok=fread(&h,sizeof h,1,f)==1 && !memcmp(h.tag,"MPF1",4) && h.material<r->texture_count && h.mask && !(h.mask&~group);
     if(ok){
         r->face_part=h.material;
-        for(unsigned i=0;ok && i<2;i++)if(h.mask&(1u<<i)){
+        for(unsigned i=0;ok && i<3;i++)if(h.mask&(1u<<i)){
             ok=native_texture_read(f,r->faces+i);if(ok)r->face_mask|=1u<<i;
         }
     }
@@ -962,13 +976,13 @@ bool actor_warm_nearby(const char *skin,bool face,unsigned *budget){
         r=cast_rig(skin);
         if(r)(*budget)--;
     }
-    return !r || !face || load_faces(r,skin);
+    return !r || !face || load_faces(r,skin,false);
 }
 bool actor_face(unsigned instance,const char *skin,unsigned variant) {
-    if(instance>active_cast || variant>2)return false;
+    if(instance>active_cast || variant>3)return false;
     Rig *r=instance?cast_instances[instance-1].rig:&max_rig;
     face_variant[instance]=variant;
-    return !variant || load_faces(r,skin);
+    return !variant || load_faces(r,skin,variant==3);
 }
 Point actor_center(void){
     Point lo=max_rig.posed[0],hi=lo;

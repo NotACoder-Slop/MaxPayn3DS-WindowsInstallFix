@@ -3,7 +3,20 @@
 #include <assert.h>
 Director director;
 FILE *campaign_file(const char *name){(void)name;return NULL;}
-void room_move(Player *p,float x,float z){p->position.x+=x;p->position.z+=z;}
+static unsigned obstruction;
+void room_move(Player *p,float x,float z){
+    float next=p->position.x+x;
+    bool wall=obstruction && fmaxf(next,p->position.x)>.8f && fminf(next,p->position.x)<1.6f &&
+        p->position.z<(obstruction==1?.22f:2.f);
+    if(!wall)p->position.x=next;
+    p->position.z+=z;
+}
+bool scene_move_npc_direct(Player *p,float x,float z){
+    Player candidate=*p;room_move(&candidate,x,z);
+    if(hypotf(candidate.position.x-p->position.x-x,candidate.position.z-p->position.z-z)>.001f)return false;
+    *p=candidate;return hypotf(x,z)>.001f;
+}
+bool scene_move_npc_step(Player *p,float x,float z,float height){(void)p;(void)x;(void)z;(void)height;return false;}
 static unsigned calls;
 static bool open_door;
 static bool passage(uint16_t *room,Point *from,unsigned destination,Point target,bool crouched,
@@ -16,6 +29,16 @@ static bool passage(uint16_t *room,Point *from,unsigned destination,Point target
     return true;
 }
 int main(void){
+    // A close cinematic mark can be approached immediately. A wall, change
+    // of floor or distant mark must leave the actor on the authored route.
+    Point feet={0,0,0};
+    assert(campaign_nav_short_leg(feet,(Point){3.1f,0,.4f},false));
+    assert(!campaign_nav_short_leg(feet,(Point){5,0,0},false));
+    assert(!campaign_nav_short_leg(feet,(Point){2,1,0},false));
+    obstruction=1;
+    assert(!campaign_nav_short_leg(feet,(Point){3,0,0},false));
+    obstruction=0;
+
     EntityDef exits[2]={{.room=0,.exit=0,.pair=1},{.room=1,.exit=1,.pair=0}};
     director.def=exits;director.count=2;director.controls=true;
     director.exits[0]=director.exits[1]=true;
@@ -71,7 +94,36 @@ int main(void){
     from=(Point){1.1f,-40.f,0};
     assert(!campaign_nav_recover_below_room(&from,2));
     campaign_nav_close();
+    // A sampled node is beside a protruding corner. The capsule must walk
+    // around it, then continue the original graph; it cannot cross the wall.
+    count=3;nodes=calloc(count,sizeof *nodes);edges=calloc(4,sizeof *edges);
+    queue=calloc(count,sizeof *queue);parent=calloc(count,sizeof *parent);
+    assert(nodes && edges && queue && parent);
+    const uint16_t corner_edges[]={1,0,2,1};memcpy(edges,corner_edges,sizeof corner_edges);
+    nodes[0]=(Node){.pos={0,1,0},.room=0,.count=1,.first=0};
+    nodes[1]=(Node){.pos={1.3f,1,0},.room=0,.count=2,.first=1};
+    nodes[2]=(Node){.pos={2.4f,1,1},.room=0,.count=1,.first=3};
+    a=(NavAgent){0};room=0;from=(Point){0};target=(Point){2.4f,0,1};obstruction=1;
+    bool detour=false;
+    for(unsigned i=0;i<200 && hypotf(target.x-from.x,target.z-from.z)>.12f;i++){
+        Point before=from;
+        campaign_nav_step(&a,&from,&room,target,0,.05f,.1f,0,&yaw,false);
+        detour|=a.clearance_step!=0;
+        assert(hypotf(from.x-before.x,from.z-before.z)<=.101f);
+        assert(!(from.x>.8f && from.x<1.6f && from.z<.22f));
+    }
+    assert(detour && hypotf(target.x-from.x,target.z-from.z)<=.12f);
+    // No collision-free local bypass exists through a closed wall. Stay on
+    // this side, then resume normally once its physical collision is removed.
+    a=(NavAgent){0};from=(Point){0};obstruction=2;
+    for(unsigned i=0;i<100;i++)campaign_nav_step(&a,&from,&room,target,0,.05f,.1f,0,&yaw,false);
+    assert(from.x<=.8f && !a.clearance_step);
+    obstruction=0;
+    for(unsigned i=0;i<100;i++)campaign_nav_step(&a,&from,&room,target,0,.05f,.1f,0,&yaw,false);
+    assert(hypotf(target.x-from.x,target.z-from.z)<=.12f);
+    campaign_nav_close();
     puts("New script orders and teleports discard old routes even when the destination room is unchanged.");
     puts("AI waits for a physical doorway, resumes after opening and preserves scripted blocking.");
+    puts("Blocked node edges use a physically checked local bypass; closed walls remain impassable.");
     return 0;
 }

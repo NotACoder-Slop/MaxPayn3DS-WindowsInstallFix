@@ -10,7 +10,7 @@ typedef struct {
 } Camera;
 typedef struct { Point point,normal; float life; unsigned room,decal;uint16_t support;Point local,tangent,bitangent;char material[32]; } Impact;
 enum { SURFACE_MARKS=12, FLOOR_BLOOD_MARKS=16, IMPACT_COUNT=SURFACE_MARKS+FLOOR_BLOOD_MARKS };
-typedef struct { Impact marks[IMPACT_COUNT]; unsigned next,next_blood; Point muzzle; float flash; unsigned flash_room; } Effects;
+typedef struct { Impact marks[IMPACT_COUNT]; unsigned next,next_blood; Point muzzle; float flash; unsigned flash_room; const char *camera_cue; } Effects;
 
 void scene_face_bounds(const Triangle *faces,unsigned count,Point *lo,Point *hi);
 typedef struct {Point low,high;} SceneBounds;
@@ -46,6 +46,7 @@ void scene_camera_sweep(Camera *c,const Player *p,float dt,CameraTrace trace);
 void scene_camera_converge(Camera *camera,const Player *player,float distance,float weight);
 void scene_camera(Camera *camera,const Player *p,float dt);
 bool scene_camera_hides_player(const Camera *camera,const Player *player);
+bool scene_move_npc_direct(Player *player,float dx,float dz);
 // Presentation only: the subject and simulation remain frozen while this runs.
 typedef struct {
     Camera view;
@@ -56,6 +57,7 @@ typedef struct {
 void scene_pause_begin(PauseCamera *orbit,const Camera *entry,const Player *player);
 void scene_pause_step(PauseCamera *orbit,float dt,CameraTrace trace);
 void scene_scope(Camera *camera,const Player *p);
+void scene_script_camera(Camera *camera,Point eye,Point forward,Point up);
 typedef struct { Point feet;bool active,crouched;float bottom,top,radius; } ShotTarget;
 bool scene_triangle(const Triangle *face,Point start,Point direction,float *nearest,Point *normal);
 bool scene_bodies(Point from,Point direction,float limit,const ShotTarget *targets,unsigned count,Hit *hit,int *actor);
@@ -68,6 +70,7 @@ typedef struct { float velocity; bool airborne; } Jump;
 bool scene_settle_step(Player *player,Jump *jump);
 typedef bool (*RoomBodyTrace)(unsigned room,Point start,Point direction,float length,Hit *hit);
 void scene_move_npc_grounded(Player *p,Jump *jump,float dx,float dz);
+bool scene_move_npc_step(Player *p,float dx,float dz,float target_height);
 void scene_move_npc_airborne(Player *p,Jump *jump,float dx,float dz,float dt,float gravity,
                              unsigned room,RoomBodyTrace remote_trace);
 void scene_move_corpse(Player *p,Jump *jump,HorizontalVelocity *air,Point inherited,float dt,float gravity,

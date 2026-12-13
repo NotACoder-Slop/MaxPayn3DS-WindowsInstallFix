@@ -149,7 +149,7 @@ def validate_assets(native, campaign, locale, disc=None):
     maps={f.stem for f in campaign.glob('*.mpc')}
     if len(maps)!=69 or not {'tutorial','startup_level','part0_level1','p3_l7-3','end_combat'}<=maps:
         raise ValueError('Missing campaign, opening or bonus map')
-    for extension in ('evt','bounds','nav','surf','lights','dlg'):
+    for extension in ('evt','bounds','nav','surf','lights','dlg','blast'):
         if {f.stem for f in campaign.glob('*.'+extension)} != maps: raise ValueError('Incomplete '+extension+' files')
     for pattern, count in [('pages/*.565',211),('cast/*.actor',47),('cases/*.mesh',5),('weapons/*.mesh',13),
                            ('weapons/*.motion',13),('weapons/*.fx',13),('loading/*.565',69)]:
@@ -164,12 +164,8 @@ def validate_assets(native, campaign, locale, disc=None):
         if not (campaign/name).is_file(): raise ValueError('Missing '+name)
     for name in ('weapons.ui','menu.ui','pause.tex','lower.ui'):
         if not (native/name).is_file(): raise ValueError('Missing '+name)
-    import struct
-    anchors=(campaign/'hit_bones.bind').read_bytes()
-    if len(anchors)!=20: raise ValueError('Missing projectile bone bindings')
-    tag,bones,*joints=struct.unpack('<4s4I',anchors)
-    if tag!=b'AHB1' or bones!=struct.unpack_from('<I',(campaign/'bones.bind').read_bytes())[0] or any(j>=bones for j in joints):
-        raise ValueError('Invalid projectile bone bindings')
+    from animation_rules import verify_effect_bindings
+    verify_effect_bindings(campaign)
     if (campaign/'texts.bin').read_bytes() != encode(campaign/'objectives'): raise ValueError('Caption bank mismatch')
     if disc is not None:
         from verify_retail_animations import verify as verify_animations

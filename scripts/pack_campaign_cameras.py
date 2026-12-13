@@ -33,7 +33,7 @@ def pack(disc,source,out):
     rows=[];frames=[]
     with TemporaryDirectory() as scratch:
         original=sorted(tracks.items())
-        extra={'gunshot_big':False,'gunshot_small':False,'player_death_01':True}
+        extra={'gunshot_big':False,'gunshot_small':False,'player_death_01':True,'explosion':False}
         for name,parented in original+[(k,v) for k,v in extra.items() if k not in tracks]:
             filename,_=conf[name]
             path=Path(scratch)/'camera.kf2';path.write_bytes(member(archive_root(disc)/'x_data.ras','data/database/camerapaths/'+filename))

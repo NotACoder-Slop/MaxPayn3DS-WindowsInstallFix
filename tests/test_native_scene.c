@@ -47,6 +47,21 @@ static void test_emitter_collision(void){
     assert(hit.face==1 && fabsf(hit.distance-.101f)<.00001f);
     scene_close();
 }
+static void test_script_camera(void){
+    Camera c={0};
+    Point eye={3,-4,2};
+    // Camera_02 in the Part II prologue rolls 90 degrees. Its old right
+    // vector was parallel to its up vector, collapsing camera-facing quads.
+    scene_script_camera(&c,eye,(Point){0,0,1},(Point){-1,0,0});
+    assert(c.eye.x==3 && c.eye.y==-4 && c.eye.z==2);
+    assert(c.right.y==1 && c.up.x==-1 && c.forward.z==1);
+    // Animation interpolation can skew and scale both matrix rows.
+    scene_script_camera(&c,eye,(Point){0,0,2},(Point){-3,4,.2f});
+    assert(fabsf(c.right.x-.8f)<1e-5f && fabsf(c.right.y-.6f)<1e-5f);
+    assert(fabsf(c.up.x+.6f)<1e-5f && fabsf(c.up.y-.8f)<1e-5f && c.up.z==0);
+    scene_script_camera(&c,eye,(Point){0,1,0},(Point){0,1,0});
+    assert(c.forward.y==1 && fabsf(c.right.x)==1 && fabsf(c.up.z)==1);
+}
 static void test_pause_camera(void){
     assert(scene_open(NULL,0));
     for(unsigned crouch=0;crouch<2;crouch++){
@@ -445,6 +460,36 @@ static void test_narrow_ledge_support(void){
     assert(fabsf(p.position.y-1)<.001f && !jump.airborne);
     scene_move_player(&p,&jump,0,.20f,1.f/60,false);
     assert(p.position.y<.8f);
+    for(unsigned fps=20;fps<=60;fps+=10){
+        for(unsigned outside=0;outside<2;outside++){
+            p=(Player){.position={0,1,outside?.40f:.29f}};jump=(Jump){0};
+            for(unsigned frame=0;frame<2*fps;frame++)
+                scene_move_player(&p,&jump,0,0,1.f/fps,frame==0);
+            assert(!jump.airborne && fabsf(p.position.y-(outside?.75f:1.f))<.001f);
+        }
+    }
+    scene_close();
+}
+static void test_npc_railing_shortcut(void){
+    const Triangle geometry[]={
+        {{-5,0,-5},{5,0,5},{5,0,-5},1},
+        {{-5,0,-5},{-5,0,5},{5,0,5},1},
+        {{-1,0,0},{1,1,0},{1,0,0},0},
+        {{-1,0,0},{-1,1,0},{1,1,0},0}
+    };
+    assert(scene_open(geometry,4));
+    Hit wall;
+    // The existing head-height ray sees over this railing. Body movement
+    // slides a little sideways, which used to count as a successful shortcut.
+    assert(!scene_trace((Point){0,1.3f,-.35f},(Point){0,0,1},1,&wall));
+    Player p={.position={0,0,-.35f}},sliding=p;
+    room_move(&sliding,.2f,.4f);
+    assert(sliding.position.x>.1f && sliding.position.z<-.2f);
+    assert(!scene_move_npc_direct(&p,.2f,.4f));
+    assert(p.position.x==0 && p.position.y==0 && p.position.z==-.35f);
+    // A clear graph edge beyond the railing remains traversable.
+    p.position.x=1.4f;
+    assert(scene_move_npc_direct(&p,0,.6f) && p.position.z>.2f);
     scene_close();
 }
 static bool boxed_camera(Point start,Point dir,float length,Hit *hit){
@@ -597,8 +642,53 @@ static void test_local_candidates(void){
     scene_close();
 }
 
+static void test_npc_authored_step(void){
+    Triangle faces[]={
+        {{-2,0,-2},{0,0,-2},{0,0,2},1},{{-2,0,-2},{0,0,2},{-2,0,2},1},
+        {{0,0,-2},{0,.5f,-2},{0,.5f,2},0},{{0,0,-2},{0,.5f,2},{0,0,2},0},
+        {{0,.5f,-2},{2,.5f,-2},{2,.5f,2},1},{{0,.5f,-2},{2,.5f,2},{0,.5f,2},1},
+        {{-2,1.8f,-2},{2,1.8f,2},{2,1.8f,-2},-1},{{-2,1.8f,-2},{-2,1.8f,2},{2,1.8f,2},-1}
+    };
+    assert(scene_open(faces,6));
+    Player p={.position={-.23f,0,0}},normal=p;
+    room_move(&normal,.1f,0);assert(normal.position.x==p.position.x);
+    assert(!scene_move_npc_step(&p,.1f,0,0)); // No invented climb without a higher route node.
+    for(unsigned i=0;i<8;i++){
+        Player before=p;room_move(&p,.1f,0);
+        if(p.position.x==before.position.x)assert(scene_move_npc_step(&p,.1f,0,.5f));
+    }
+    assert(p.position.x>.5f && fabsf(p.position.y-.5f)<.001f);
+    scene_close();assert(scene_open(faces,8));
+    p=(Player){.position={-.23f,0,0}};
+    assert(!scene_move_npc_step(&p,.1f,0,.5f) && p.position.y==0); // Ceiling blocks the lift.
+    scene_close();
+    faces[2].b.y=faces[2].c.y=faces[3].b.y=1.5f;
+    assert(scene_open(faces,6));p=(Player){.position={-.23f,0,0}};
+    assert(!scene_move_npc_step(&p,.1f,0,.5f) && p.position.x==-.23f); // A tall wall stays solid.
+    scene_close();
+    // The bunker step has a bevel and a vertical backing face. At 20 FPS
+    // the toe reaches the upper floor while the centre is still on the bevel.
+    Triangle ramp[]={
+        {{-.5f,0,-2},{0,.5f,-2},{0,.5f,2},.707107f},{{-.5f,0,-2},{0,.5f,2},{-.5f,0,2},.707107f}
+    };
+    faces[2].b.y=faces[2].c.y=faces[3].b.y=.5f;
+    assert(scene_open(faces,6));scene_close();
+    Triangle bevel[8];memcpy(bevel,faces,6*sizeof *faces);memcpy(bevel+6,ramp,sizeof ramp);
+    assert(scene_open(bevel,8));
+    for(unsigned fps=20;fps<=60;fps+=10){
+        p=(Player){.position={-.3611622f,.1388378f,0}};
+        for(unsigned i=0;i<30 && p.position.x<.4f;i++){
+            Player before=p;float dx=3.75f/fps;room_move(&p,dx,0);
+            if(p.position.x==before.position.x)assert(scene_move_npc_step(&p,dx,0,.5f));
+        }
+        assert(p.position.x>=.4f && fabsf(p.position.y-.5f)<.001f);
+    }
+    scene_close();
+}
 int main(void) {
+    test_npc_authored_step();
     test_narrow_ledge_support();
+    test_npc_railing_shortcut();
     test_local_candidates();
     // A six-metre fall trigger below the Part II bridge must not reach its deck.
     assert(!trigger_contact((Point){-27.375f,-2.1f,2.48255f},(Point){-27.375f,-8.74985f,2.48255f},6));
@@ -621,6 +711,7 @@ int main(void) {
     test_moving_collision();
     test_idle_floor_loss();
     test_death_floor_loss();
+    test_script_camera();
     test_pause_camera();
     test_touch();
     test_weapon_picker();

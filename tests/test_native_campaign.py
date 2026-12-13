@@ -2,6 +2,7 @@
 
 The driver positions the player at mission interactions and applies combat damage directly.
 It exercises progression without rendering a frame or measuring controller travel distances.
+Collision is simplified; use test_campaign_escorts.py for physical escort routes.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -113,7 +114,7 @@ def verify(source, assets, jobs):
         result = subprocess.run([runner,assets,'tutorial',tutorial],check=True,capture_output=True,text=True,timeout=120)
         if result.stdout.strip()!='tutorial\tTRAINING COMPLETE':
             raise ValueError(result.stderr or result.stdout)
-        print('Original tutorial, repeat encounter and secret room verified')
+        print('Tutorial verified: two three-enemy waves, two six-enemy repeat rounds and the secret room')
         subprocess.run([runner,assets,'p3_l3-2',folder/'p3_l3-2.route','--lose-escort'],
                        check=True,capture_output=True,timeout=120)
         print('Scientist escort failure camera returns to the checkpoint')

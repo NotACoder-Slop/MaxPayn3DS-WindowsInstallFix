@@ -26,7 +26,7 @@ def mesh(materials,prop=False,solid=False):
     coords=[N(vertex_idx=i,uv=N(u=0.,v=0.),lightmap_uv=N(u=.5,v=.5)) for i in range(3)]
     transform=[[1,0,0],[0,1,0],[0,0,1],[0,0,0]]
     return N(vertices=N(vertices=points),texture_vertices=N(texture_vertices=coords),
-             polygons=N(polygons=[N(id=i,material=m,lightmap=None,texture_vertex_idx=0,num_vertices=3) for i,m in enumerate(materials)]),
+             polygons=N(polygons=[N(id=i,material=m,normal=(0,0,1),lightmap=None,texture_vertex_idx=0,num_vertices=3) for i,m in enumerate(materials)]),
              static_mesh_id=0,shared_name='::room::lamp::halo.DO',
              config=N(dynamic_collisions=solid,bullet_collisions=False),
              properties=N(room_id=0,object_to_room_transform=transform))

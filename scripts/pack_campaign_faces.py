@@ -29,11 +29,15 @@ def pack(disc,out):
             slot,bitmap=face;stem=Path(bitmap).stem
             root=re.sub(r'_(default|normal|live)$','',stem)
             images=[];mask=0
-            for j,suffixes in enumerate([('_death','_dead'),('_wounded',)]):
+            for j,suffixes in enumerate([('_death','_dead'),('_wounded',),('_grin',)]):
                 keys=[folder+'/'+root+end+'.dds' for folder in [str(Path(model).parent)+'/textures',path+'sharedtextures'] for end in suffixes]
                 key=next((k for k in keys if k in entries),None)
                 if key:
-                    mask|=1<<j;images.append(texture(Image.open(BytesIO(read(key)))))
+                    encoded=texture(Image.open(BytesIO(read(key))))
+                    if j==2:
+                        (dest/(name+'.grin')).write_bytes(struct.pack('<4sII',b'MPF1',slot,4)+encoded)
+                    else:
+                        mask|=1<<j;images.append(encoded)
             if not mask:continue
             (dest/(name+'.face')).write_bytes(struct.pack('<4sII',b'MPF1',slot,mask)+b''.join(images))
 

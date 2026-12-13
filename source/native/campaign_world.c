@@ -89,6 +89,7 @@ static struct {
     bool *loaded;
     Mesh sky;unsigned blend_view;uint32_t beacon_color;
     StageRoom *rooms;
+    uint8_t blast_passable[(CAMPAIGN_PROPS+7)/8];
     PortalView views[1+CAMPAIGN_EXITS+CAMPAIGN_EXITS*CAMPAIGN_EXITS];
     unsigned view_count;
     uint8_t first_view[128],next_view[1+CAMPAIGN_EXITS+CAMPAIGN_EXITS*CAMPAIGN_EXITS];
@@ -205,6 +206,16 @@ void campaign_training_light(RoomId id){
     fclose(f);
     read_cones(stage,&training_light,128,(int)room);
 }
+static bool read_blast_occlusion(const char *stage){
+    char path[64];snprintf(path,sizeof path,"%s.blast",stage);
+    FILE *f=campaign_file(path);
+    if(!f)return true; /* Older data used ordinary shot cover for explosions. */
+    struct {char tag[4];uint32_t count;} header;
+    size_t bytes=(world.h.props+7)/8;
+    bool ok=fread(&header,sizeof header,1,f)==1 && !memcmp(header.tag,"BLS1",4) &&
+        header.count==world.h.props && fread(world.blast_passable,1,bytes,f)==bytes && fgetc(f)==EOF;
+    fclose(f);return ok;
+}
 bool campaign_open(const char *stage,bool actor_lights) {
     if(!stage || strspn(stage,"abcdefghijklmnopqrstuvwxyz0123456789_-")!=strlen(stage) || strlen(stage)>31) return false;
     campaign_close();
@@ -224,7 +235,7 @@ bool campaign_open(const char *stage,bool actor_lights) {
         length<0 || world.offset[n-1]!=(unsigned long)length || world.offset[0]!=sizeof(Header)+4*n) goto fail;
     for(unsigned i=1;i<n;i++) if(world.offset[i]<=world.offset[i-1]) goto fail;
     for(unsigned i=0;i<world.h.props;i++) campaign_props[i]=(CampaignProp){.solid=true};
-    if(!campaign_bounds_open(stage) || !prepare_stage() || !read_surfaces(stage) || (actor_lights && (!read_lamps(stage) || !read_cones(stage,world.rooms,world.h.rooms,-1))))goto fail;
+    if(!read_blast_occlusion(stage) || !campaign_bounds_open(stage) || !prepare_stage() || !read_surfaces(stage) || (actor_lights && (!read_lamps(stage) || !read_cones(stage,world.rooms,world.h.rooms,-1))))goto fail;
     world.prepared=true;
     return true;
 fail:campaign_close();return false;
@@ -1502,7 +1513,12 @@ bool campaign_actor_exit(unsigned room,Point feet,Point next,CampaignExit *out){
     }
     return found;
 }
+// Only blast occlusion uses this query bit. Keep the underlying shot geometry
+// for static walls and honour the authored flag on each dynamic mesh.
+enum { RAY_BLAST = 1u<<8 };
 static bool ray_solids(const StageRoom *r,const PropSet *guests,Point start,Point dir,float limit,unsigned mask,Hit *hit,int *prop,unsigned emitter,bool floor_only){
+    bool blast=mask==RAY_BLAST;
+    if(blast)mask=SCENE_SHOT;
     bool found=false;Point normal={0};unsigned face_id=UINT32_MAX;
     Point end={start.x+limit*dir.x,start.y+limit*dir.y,start.z+limit*dir.z};
     Point lo={fminf(start.x,end.x),fminf(start.y,end.y),fminf(start.z,end.z)};
@@ -1510,6 +1526,7 @@ static bool ray_solids(const StageRoom *r,const PropSet *guests,Point start,Poin
     for(unsigned i=0;i<r->info.solids;i++){
         const Solid *g=r->solids+i;
         if(guests && (g->prop<0 || !set_contains(guests,g->prop)))continue;
+        if(blast && g->prop>=0 && (world.blast_passable[g->prop/8]&(1u<<(g->prop%8))))continue;
         if(emitter!=DIRECTOR_NONE && g->prop>=0 && director_emitter_prop(emitter,g->prop))continue;
         const CampaignProp *p=g->prop<0?NULL:campaign_props+g->prop;
         if(p && (!(prop_channels(p)&mask) || !solid_overlaps(g,lo,hi)))continue;
@@ -1556,7 +1573,7 @@ static bool emitted_face(unsigned face,void *context){
 }
 static bool ray_geometry_emitter(unsigned room,Point start,Point dir,float limit,unsigned mask,Hit *hit,int *prop,unsigned emitter,bool floor_only) {
     *prop=-1;
-    if(room==world.current){
+    if(room==world.current && mask!=RAY_BLAST){
         bool found=floor_only?scene_floor_trace(start,limit,hit):emitter==DIRECTOR_NONE?scene_trace_mask(start,dir,limit,mask,hit):
             scene_trace_filtered(start,dir,limit,mask,hit,emitted_face,&emitter);
         if(!found)return false;
@@ -1624,6 +1641,9 @@ void campaign_pierced_props(unsigned room,Point start,Point dir,float limit,uint
         map_ray(&inverse,&local_start,&local_dir);
         pierce_solids(home,&g->props,local_start,local_dir,limit,seen,owner,damage);
     }
+}
+bool campaign_ray_blast(unsigned room,Point start,Point dir,float limit,Hit *hit,int *prop){
+    return ray_geometry(room,start,dir,limit,RAY_BLAST,hit,prop);
 }
 bool campaign_ray_projectile(unsigned room,Point start,Point dir,float limit,bool large,Hit *hit,int *prop){
     return ray_geometry(room,start,dir,limit,large?SCENE_BIG_SHOT:SCENE_SHOT,hit,prop);

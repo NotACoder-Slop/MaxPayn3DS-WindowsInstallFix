@@ -134,13 +134,28 @@ static void tutorial_pause_frame(float dt,void *context){
     if(dt>=0)scene_pause_step(&pause->orbit,dt,scene_trace);
     room_render(pause->player,pause->animation,dt<0?&pause->entry:&pause->orbit.view,pause->effects,pause->mission,dt<0?pause->zoom:1);
 }
-static bool play_level(bool house,UiChoice *next) {
-    RoomId first=house?HOME:START_ROOM;
+static bool play_level(RoomId first,UiChoice *next) {
+    bool house=first==HOME,practice=first==STREET;
     if (house && !comic_read(3,5,journal)) return false;
     u64 begin=svcGetSystemTick();
     if (!room_load(first)) return false;
+    Mission mission={.room=first,.health=100};
     Player p={.position=room_header()->spawn,.yaw=room_header()->yaw};
+    if(practice){
+        mission.van=mission.gate=mission.street_phone=mission.engaged=mission.cabinet=mission.rifle=true;
+        mission.painkillers=4;
+        mission_begin_practice(&mission);
+        if(!room_geometry(true,true) || !actor_enemies(mission_group(&mission,STREET).count) || !actor_rifle()){
+            room_close();return false;
+        }
+        // P01 is on the street floor. The legacy room header's spawn is in StartRoom coordinates.
+        p.position=room_header()->rifle_destinations[0];
+        Point foe=mission.enemies[0].body.position;
+        p.yaw=atan2f(foe.x-p.position.x,foe.z-p.position.z);p.answered=true;
+        if(journal)fputs("PRACTICE begin round=1\nFIGHT Practice enemies=6\n",journal);
+    }
     bool sound=phone_open(house);
+    if(sound && practice)phone_finish_calls();
     if (house && journal) fputs("PROLOGUE start P0_L1\n",journal);
     if (journal) fprintf(journal,"PHONE audio=%s\n",sound?"ready":"unavailable");
     memory_report("ROOM",begin);
@@ -152,11 +167,11 @@ static bool play_level(bool house,UiChoice *next) {
     Point last_ground=p.position;
     Effects effects={0};
     scene_camera(&camera,&p,0);
-    Mission mission={.room=first,.health=100};
     TouchInput touch={0};
     bool last_stereo=false;
     bool stance=actor_campaign_moves();
     Magazine inventory[WEAPON_COUNT]={{18,72,18},{0,0,7},{0,0,5}};
+    if(practice){inventory[SHOTGUN]=(Magazine){7,14,7};inventory[RIFLE]=(Magazine){5,7,5};}
     if (house) inventory[BERETTA]=(Magazine){0,0,18};
     Magazine checkpoint_inventory[WEAPON_COUNT];
     memcpy(checkpoint_inventory,inventory,sizeof inventory);
@@ -496,12 +511,13 @@ int main(void) {
             int load_slot=next==UI_LOAD?(int)ui_save_slot:-1;
             bool bonus=next==UI_BONUS,training=next==UI_ORIGINAL_TUTORIAL;
             bool house=next==UI_CAMPAIGN || bonus || training || load_slot>=0;
+            RoomId fallback=house?HOME:next==UI_PRACTICE?STREET:START_ROOM;
             next=UI_TITLE;
             bank_clear();ui_loading_begin();
             FILE *map=house?campaign_file("part0_level1.mpc"):NULL;
             bool installed=map!=NULL;
             if(map) fclose(map);
-            bool ok=installed?campaign_play(training?"tutorial":bonus?"end_combat":"startup_level",load_slot,&next,journal):load_slot<0 && play_level(house,&next);
+            bool ok=installed?campaign_play(training?"tutorial":bonus?"end_combat":"startup_level",load_slot,&next,journal):load_slot<0 && play_level(fallback,&next);
             if(next==UI_EXIT) break;
             if(!ui_title()) break;
             if(!ok) {

@@ -12,11 +12,15 @@ native:
 	@mkdir -p dist/native/3ds/maxpayne
 	cp build/native/maxpayne-native.3dsx dist/native/3ds/maxpayne/maxpayne.3dsx
 
+build/host/test-native-presentation: tests/test_native_presentation.c source/native/presentation.c source/native/presentation.h
+	@mkdir -p build/host
+	$(CC_HOST) $(HOST_FLAGS) tests/test_native_presentation.c source/native/presentation.c -lm -o $@
+
 build/host/test-native-scene: tests/test_native_scene.c source/native/portal.c source/native/portal.h source/native/scene.c source/native/scene.h source/native/room.h source/native/touch.c source/native/touch.h source/native/trigger_contact.h
 	@mkdir -p build/host
 	$(CC_HOST) $(HOST_FLAGS) tests/test_native_scene.c source/native/scene.c source/native/touch.c source/native/portal.c -lm -o $@
 
-build/host/test-campaign-ballistics: tests/test_campaign_ballistics.c source/native/campaign_combat.c source/native/combatants.h source/native/campaign_combat.h source/native/game_rules.h source/native/campaign_world.h source/native/director.h source/native/scene.c source/native/scene.h source/native/particle_layer.h
+build/host/test-campaign-ballistics: tests/test_campaign_ballistics.c source/native/campaign_combat.c source/native/combatants.h source/native/campaign_combat.h source/native/game_rules.h source/native/campaign_world.h source/native/director.h source/native/scene.c source/native/scene.h source/native/particle_layer.h source/native/npc_ai.h
 	@mkdir -p build/host
 	$(CC_HOST) $(HOST_FLAGS) tests/test_campaign_ballistics.c source/native/campaign_combat.c source/native/scene.c -lm -o $@
 
@@ -52,7 +56,8 @@ build/host/test-native-gyro: tests/native_gyro_probe.c source/native/gyro.c sour
 	@mkdir -p build/host
 	$(CC_HOST) $(HOST_FLAGS) -Itests/ui_host -Isource/native tests/native_gyro_probe.c -lm -o $@
 
-test: build/host/test-particle-share build/host/test-world-depth build/host/test-campaign-bounds build/host/test-native-gyro build/host/test-native-scene build/host/test-campaign-ballistics build/host/test-npc-ai build/host/test-native-nav build/host/test-native-voice build/host/test-pose-frame-cache
+test: build/host/test-native-presentation build/host/test-particle-share build/host/test-world-depth build/host/test-campaign-bounds build/host/test-native-gyro build/host/test-native-scene build/host/test-campaign-ballistics build/host/test-npc-ai build/host/test-native-nav build/host/test-native-voice build/host/test-pose-frame-cache
+	./build/host/test-native-presentation
 	./build/host/test-campaign-bounds
 	./build/host/test-native-gyro
 	./build/host/test-native-scene

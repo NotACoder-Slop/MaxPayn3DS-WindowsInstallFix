@@ -49,8 +49,8 @@ void bank_impact_sound(unsigned owner,unsigned room,Point point,const char *key,
     if(!strcmp(key,"projectiles/clip_freeze"))clip_stops++;
 }
 const char *director_text(unsigned key){
-    static const char *const skins[]={"","rat","scientist","young_max_payne"};
-    return key<4?skins[key]:"";
+    static const char *const skins[]={"","rat","scientist","young_max_payne","empty","nonreactive","idle","beretta","merccombat","crouch"};
+    return key<sizeof skins/sizeof *skins?skins[key]:"";
 }
 void bank_scene_sound(unsigned owner,const char *group,const char *name,Point at,bool follow,bool spatial){
     (void)owner;(void)group;(void)name;(void)at;(void)follow;(void)spatial;
@@ -154,6 +154,10 @@ static unsigned glass_hits;
 bool campaign_ray_projectile(unsigned room,Point start,Point dir,float limit,bool large,Hit *hit,int *prop){
     if(room==1 && glass_wall && !large){*prop=-1;return false;}
     return campaign_ray_wall(room,start,dir,limit,hit,prop);
+}
+static bool blast_passable;
+bool campaign_ray_blast(unsigned room,Point start,Point dir,float limit,Hit *hit,int *prop){
+    return !blast_passable && campaign_ray_projectile(room,start,dir,limit,false,hit,prop);
 }
 bool campaign_ray_emitted(unsigned emitter,unsigned room,Point start,Point dir,float limit,bool large,Hit *hit,int *prop){
     assert(emitter && emitter<director.count && !(defs[emitter].flags&4));
@@ -417,6 +421,8 @@ int main(int argc,char **argv){
         assert(!explosions);
         for(unsigned i=0;i<150 && !explosions;i++)combat_tick(1.f/60,&fx);
         assert(explosions==1);
+        assert(fx.camera_cue && !strcmp(fx.camera_cue,"explosion"));
+        combat_tick(1.f/60,&fx);assert(!fx.camera_cue);
         assert(fx.flash==0); // Authored particles own explosion and muzzle art.
         for(unsigned melee=0;melee<2;melee++){
             assert(open_fixture());
@@ -462,16 +468,32 @@ int main(int argc,char **argv){
         // One grenade on the near side, with an NPC one metre past the rotated door.
         // A closed door stops noise and damage. A solid wall beyond an open door
         // still protects against the blast while the noise reaches the next room.
-        for(unsigned scenario=0;scenario<3;scenario++){
+        for(unsigned scenario=0;scenario<4;scenario++){
             assert(open_fixture());director.exits[0]=scenario!=0;
-            wall_x=scenario==2?.55f:0;
+            wall_x=scenario>=2?.55f:0;
+            blast_passable=scenario==3;
             states[1]=(EntityState){.enabled=true,.room=1,.position={1,0,0},.hp=1000,.weapon=2};
             assert(combat_launch("grenade",0,0,(Point){0,.9f,.7f},camera.forward));
             campaign_projectiles[0].resting=true;
             for(unsigned f=0;f<300 && campaign_projectiles[0].active;f++)combat_tick(1.f/60,&fx);
             assert(states[1].hostile==(scenario!=0));
-            assert((states[1].hp<1000)==(scenario==1));
+            assert((states[1].hp<1000)==(scenario==1 || scenario==3));
         }
+        blast_passable=false;
+        // The same audible grenade must not turn an unarmed scientist or a
+        // script-staged guard into an enemy. Armed idle/combat guards react.
+        const unsigned hear_cases[][4]={{5,4,2,0},{6,4,2,0},{9,4,2,0},{5,7,0,0},{6,7,0,1},{8,7,0,1}};
+        for(unsigned sample=0;sample<sizeof hear_cases/sizeof *hear_cases;sample++){
+            defs[1].model=hear_cases[sample][2];
+            assert(open_fixture());director.exits[0]=true;wall_x=.55f;
+            states[1]=(EntityState){.enabled=true,.room=1,.position={1,0,0},.hp=1000,
+                .ai=hear_cases[sample][0],.weapon=hear_cases[sample][1]};
+            assert(combat_launch("grenade",0,0,(Point){0,.9f,.7f},camera.forward));
+            campaign_projectiles[0].resting=true;
+            for(unsigned f=0;f<300 && campaign_projectiles[0].active;f++)combat_tick(1.f/60,&fx);
+            assert(states[1].hostile==(hear_cases[sample][3]!=0) && states[1].hp==1000);
+        }
+        defs[1].model=0;
         for(unsigned scenario=0;scenario<3;scenario++){
             defs[1].flags=scenario==2?16:4;defs[1].prop=scenario==2?17:DIRECTOR_NONE;
             assert(open_fixture());wall_x=scenario?.55f:0;

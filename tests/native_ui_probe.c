@@ -260,6 +260,14 @@ int main(void){
     step=steps=0;memset(inputs,0,sizeof inputs);full_training=false;
     inputs[steps++]=KEY_CPAD_DOWN;inputs[steps++]=0;inputs[steps++]=KEY_A;
     assert(menu_loop(false,false,NULL,NULL)==UI_TUTORIAL);
+    full_training=true;
+    for(unsigned practice=0;practice<=1;practice++){
+        step=steps=0;memset(inputs,0,sizeof inputs);
+        inputs[steps++]=KEY_CPAD_DOWN;inputs[steps++]=0;inputs[steps++]=KEY_A;inputs[steps++]=0;
+        if(practice){inputs[steps++]=KEY_CPAD_RIGHT;inputs[steps++]=0;}
+        inputs[steps++]=KEY_A;
+        assert(menu_loop(false,false,NULL,NULL)==(practice?UI_PRACTICE:UI_ORIGINAL_TUTORIAL));
+    }
     puts("Native UI: spatial button navigation, paging, disabled entries, Circle Pad, repeat, antialiased text, touch navigation and settings passed");
     return 0;
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — 2026-12-13
+
+- Restore the original camera movement on grenade and M79 detonations during gameplay.
+- Preserve the roll of scripted cameras when drawing smoke and muzzle flashes. The Part II prologue includes shots rolled through 90 degrees, where camera-facing effects could collapse to a line.
+- Keep combat and autosaving out of the brief black lead-in to scripted chapter openings. The original camera script returns control at the playable spawn. This also repairs existing Part III, Chapter 5 entry saves where the waiting mercenary fired an M79 before the intro began.
+- Fix the bunker scientist's escort route around the railing, off the stopped lift and onto the raised airlock console. Unarmed, nonreactive companions no longer acquire Max as an enemy from sight or gunfire.
+- Let NPCs take a small, collision-checked offset around a flat navigation corner instead of endlessly retrying a blocked straight segment. Both legs must have real floor support and body clearance; closed walls and raised route nodes retain their collision. This fixes Mickey getting stuck in the courtyard on his way to the laundromat.
+- Add physical escort regressions for the subway cop, Mickey and the storage scientist. English and Russian data pass at 20 and 60 Hz. The original bunker quicksave also reaches the next level in the collision replay; Old-profile Azahar replays cover the scientist and Mickey. This is targeted coverage, not a complete manual playthrough of every NPC.
+- Restore the training combat encounters and repeatable six-enemy practice rounds.
+- Improve footing when Max lands on the exterior ledge during the helicopter attack. Explosions also respect the original blocking flags on movable objects, including the tower on the final roof.
+- Restore scripted widescreen transitions, selected character facial cues and bone attachments used by animation effects.
+- Verify 67 campaign transitions, all 69 map openings and 15,306 animation endpoint cases. The bunker scientist route was confirmed on a physical console. Targeted Azahar checks covered the Punchinello scene, the rolled camera in the Part II prologue and the M79 blast.
+
 ## 0.2.9 — 2026-12-10
 
 ### Camera and rendering

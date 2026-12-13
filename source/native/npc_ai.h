@@ -8,6 +8,12 @@ static inline bool npc_waits_for_sight(const char *ai,const char *model,bool arm
     return !strcmp(ai,"idle") || !strcmp(ai,"idleuntilenemyseen") ||
         (!*ai && armed && strncmp(model,"enemy_max",9));
 }
+static inline bool npc_can_acquire_enemy(const char *ai,const char *model,bool armed){
+    // Perception may alert combat AI, but cannot turn an unarmed escort
+    // or an actor waiting for a script into an enemy of Max.
+    return strstr(ai,"combat") || strstr(ai,"shoot") ||
+        (armed && npc_waits_for_sight(ai,model,armed));
+}
 // A long frame may cross the boundary between turning and fine aiming.
 // Spend only the time up to that boundary at the faster turn speed.
 static inline float npc_yaw_step(float delta,float cone,float turn,float aim,float dt){

@@ -8,6 +8,7 @@ static void audit_message(unsigned index);
 #define main progression_main
 #include "native_campaign_story.c"
 #undef main
+#include "presentation.h"
 static bool saw_start,track_start;
 static unsigned char *visited_messages;
 static void audit_message(unsigned index){
@@ -128,10 +129,128 @@ static int endpoints(const char *stage){
     }
     printf("ENDPOINTS\t%s\t%u\t%u\n",stage,checked,callbacks);return 0;
 }
+static unsigned npc_order_recipient;
+static void record_npc_order(unsigned id,const char *op,const char *const *args,unsigned count){
+    (void)args;(void)count;
+    if(!strcmp(op,"c_setstatemachine") || !strcmp(op,"c_goto") ||
+       !strcmp(op,"c_gotoplayer") || !strcmp(op,"c_gotoandshoot"))npc_order_recipient=id;
+}
+static bool npc_order_contact(unsigned trigger,unsigned actor,const Event *e){
+    reset();
+    Point center;director_pose(trigger,&center,NULL,NULL);
+    unsigned home=director.state[trigger].room;
+    for(unsigned i=1;i<director.count;i++)director.state[i].enabled=false;
+    director.state[trigger].enabled=true;
+    if(e->condition!=DIRECTOR_NONE)director.state[trigger].state=e->condition;
+    Player max={.position=center};max.position.y-=.9f;
+    npc_order_recipient=DIRECTOR_NONE;
+    prog.external=record_npc_order;
+    director_player(&max,home,false);
+    bool armed=director.state[trigger].enabled && npc_order_recipient==DIRECTOR_NONE;
+    EntityState *npc=director.state+actor;
+    npc->dead=false;npc->enabled=true;npc->room=home;npc->position=max.position;
+    director_character_contacts();
+    prog.external=record_tip;
+    return armed && npc_order_recipient==actor;
+}
+// Inspect every command table, including scenes entered without locking input.
+// Runtime actor selection still needs the native simulation; the camera and
+// clip resources here are the same ones opened by the game.
+static int cast_and_cameras(const char *stage){
+    unsigned cues=0,cameras=0,markers=0;
+    if(!strcmp(stage,"p3_l2b-3")){
+        unsigned guard=director_find("::shaft::ct1"),lift=director_find("::shaft::trigger");
+        if(guard>=director.count || lift>=director.count || !prog.npc_order_contacts[guard] || prog.npc_order_contacts[lift])
+            return 8;
+    }
+    for(unsigned id=0;id<director.count;id++){
+        if(!prog.npc_order_contacts[id])continue;
+        const EntityDef *d=director.def+id;
+        unsigned actor=0;
+        for(unsigned j=0;j<prog.character_count;j++){
+            unsigned candidate=prog.characters[j];
+            const Combatant *body=director.by_actor[candidate];
+            if(body && body->top-body->bottom>=1.65f){actor=candidate;break;}
+        }
+        if(!actor)return 8;
+        for(unsigned row=d->first_event;row<d->first_event+d->events;row++){
+            const Event *e=prog.events+row;
+            if(e->type!=EV_ENTITY || e->key!=text_id("t_activate") || !e->count)continue;
+            bool orders=false;
+            for(unsigned k=e->first;k<e->first+e->count;k++)
+                if(prog.messages[k].target==prog.activator_name)orders=true;
+            if(orders && !npc_order_contact(id,actor,e)){
+                fprintf(stderr,"%s: marker %s did not deliver the order to the entering NPC\n",stage,director_text(d->name));
+                return 8;
+            }
+        }
+        markers++;
+    }
+    printf("NPC_MARKERS\t%s\t%u\n",stage,markers);
+    for(unsigned i=0;i<prog.h.messages;i++){
+        const Message *m=prog.messages+i;
+        const char *op=director_text(m->op),*arg=director_text(m->args[0]);
+        unsigned actor=lookup(m->target);
+        bool valid=true;
+        if(!strcmp(op,"cam_attachtodo") && strtof(arg,NULL)>0){
+            valid=actor<director.count && director.def[actor].prop<CAMPAIGN_PROPS;
+            cameras++;
+        }else if(!strcmp(op,"cam_animateparented") || !strcmp(op,"cam_animateinplace")){
+            int track=camera_path_id(arg);
+            valid=track>=0 && (!strcmp(op,"cam_animateinplace") || actor<director.count);
+            if(valid){
+                float seconds=camera_path_duration(track);
+                for(unsigned frame=0;frame<3;frame++){
+                    Camera view={.right={1,0,0},.up={0,1,0},.forward={0,0,1}};
+                    camera_path_view(&view,track,seconds*.5f*frame,NULL);
+                    float norm=view.forward.x*view.forward.x+view.forward.y*view.forward.y+view.forward.z*view.forward.z;
+                    valid=valid && isfinite(view.eye.x) && isfinite(view.eye.y) &&
+                          isfinite(view.eye.z) && fabsf(norm-1)<.01f;
+                }
+            }
+            cameras++;
+        }else{
+            bool route=!strcmp(op,"c_goto") || !strcmp(op,"c_gotoandshoot") || !strcmp(op,"c_patrol") || !strcmp(op,"c_teleport");
+            bool single=!strcmp(op,"c_setstatemachine") && !strncmp(arg,"single",6);
+            bool idle=!strcmp(op,"c_setidle") && atoi(arg)>0;
+            if(!route && !single && !idle)continue;
+            valid=actor<director.count;
+            if(route){
+                unsigned places=!strcmp(op,"c_patrol") && m->count>1?m->count-1:1;
+                for(unsigned j=0;j<places;j++)valid=valid && lookup(m->args[j])<director.count;
+            }else if(valid && m->target!=prog.activator_name){
+                const char *model=director_text(director.def[actor].model);
+                if(single)valid=pose_motion_action(pose_bank_skin(model),arg+6)!=0;
+                else{
+                    unsigned slot=atoi(arg)-1+(strchr(arg,'w')?4:0);
+                    valid=pose_bank_find(model,slot) || pose_bank_find(model,slot+8);
+                }
+            }
+            cues++;
+        }
+        if(!valid){
+            fprintf(stderr,"%s message %u: %s -> %s(%s) lacks its actor, destination, clip or camera\n",
+                    stage,i,director_text(m->target),op,arg);
+            return 7;
+        }
+    }
+    printf("CAST_CAMERAS\t%s\t%u\t%u\n",stage,cues,cameras);
+    return 0;
+}
 static bool begins_movie(const Event *e){
     for(unsigned j=e->first;j<e->first+e->count;j++){
         const Message *m=prog.messages+j;
         if(!strcmp(director_text(m->op),"gm_setplayercontrols") && m->count && !truth(director_text(m->args[0])))return true;
+    }
+    return false;
+}
+// A missing static sender is diagnostic only. An activator can address
+// different entities at runtime, so count it as a possible caller.
+static bool has_send_caller(unsigned id,uint16_t key){
+    for(unsigned i=0;i<prog.h.messages;i++){
+        const Message *m=prog.messages+i;
+        if(!m->count || m->args[0]!=key || strcmp(director_text(m->op),"fsm_send"))continue;
+        if(m->target==prog.activator_name || lookup(m->target)==id)return true;
     }
     return false;
 }
@@ -179,6 +298,8 @@ static int chains(const char *stage){
                 if(director.failed || director.next_level || director.finished || director.reload || (saw_start && director.controls))break;
             }
             const char *result=director.failed?"FAILED":!saw_start?"NOT_STARTED":tick==9000?"WAITING":"COMPLETE";
+            if(!strcmp(result,"WAITING") && e->type==EV_SEND && !has_send_caller(id,e->key))
+                result="NO_PACKED_CALLER";
             if(!saw_start || tick==9000 || director.failed)waiting++;else passed++;
             printf("CHAIN\t%s\t%s\t%u\t%s\t%s\t%u\n",stage,director_text(d->name),e->type,director_text(e->key),result,tick);
             if(tick==9000)for(unsigned i=0;i<director.count;i++){
@@ -191,12 +312,28 @@ static int chains(const char *stage){
     }
     printf("CHAINS\t%s\t%u\t%u\n",stage,passed,waiting);return 0;
 }
+static void boot_action(unsigned owner,const char *op,const char *const *args,unsigned count){
+    record_tip(owner,op,args,count);
+    presentation_event(op,args,count,false);
+}
 static int boot(const char *stage){
     reset();
+    char chapter[64];
+    if(!presentation_open(stage,chapter))return 2;
+    prog.external=boot_action;
     char path[96];snprintf(path,sizeof path,"%s.mpc",stage);FILE *file=campaign_file(path);
     if(!file || fseek(file,12,SEEK_SET) || fread(&room,4,1,file)!=1)return 2;
     fseek(file,4,SEEK_CUR);fread(&director.state[0].position,sizeof(Point),1,file);fclose(file);
     director.state[0].room=room;track_start=true;director_start();
+    // Both openings hold a black frame while a stationary timer queues the camera.
+    // Reproduce the controls=true state stored in an old entry checkpoint.
+    bool staged=!strcmp(stage,"p3_l5-1") || !strcmp(stage,"p1_l1-1");
+    bool had_controls=director.controls;
+    if(presentation.fade_from==0x000000ff && presentation.fade_to==0x000000ff)
+        director_hold_opening_controls();
+    if(staged && (!had_controls || director.controls))return 6;
+    bool held_for_opening=had_controls && !director.controls;
+    if(held_for_opening)printf("OPENING_HOLD\t%s\n",stage);
     unsigned tick;
     for(tick=0;tick<9000;tick++){
         advance(1);
@@ -204,6 +341,18 @@ static int boot(const char *stage){
            (director.controls && (saw_start || tick>=30)))break;
     }
     printf("BOOT\t%s\t%s\t%u\n",stage,director.failed?"FAILED":tick==9000?"WAITING":saw_start?"COMPLETE":"GAMEPLAY",tick);
+    if(held_for_opening){
+        if(!saw_start || !director.controls || director.state[0].dead || director.reload){
+            fprintf(stderr,"Opening on %s did not return control to a living player\n",stage);
+            return 6;
+        }
+        director_hold_opening_controls();
+        if(!director.controls)return 6;
+        if(!strcmp(stage,"p3_l5-1")){
+            unsigned landing=director_find("::newroom::wp03");
+            if(landing>=director.count || director.state[0].room!=director.state[landing].room)return 6;
+        }
+    }
     for(unsigned i=0;i<director.count;i++){
         const EntityDef *d=director.def+i;
         for(unsigned j=d->first_event;j<d->first_event+d->events;j++){
@@ -227,6 +376,6 @@ int main(int argc,char **argv){
     if(!agents || !support || !base.states || !visited_messages)return 2;
     base.director=director;memcpy(base.states,director.state,director.count*sizeof *base.states);
     memcpy(base.motion,motion,sizeof motion);memcpy(base.props,campaign_props,sizeof campaign_props);base.stamp=prog.stamp;
-    int result=!strcmp(argv[3],"--endpoints")?endpoints(stage):!strcmp(argv[3],"--boot")?boot(stage):chains(stage);
+    int result=!strcmp(argv[3],"--cast")?cast_and_cameras(stage):!strcmp(argv[3],"--endpoints")?endpoints(stage):!strcmp(argv[3],"--boot")?boot(stage):chains(stage);
     free(visited_messages);free(base.states);free(agents);free(support);campaign_nav_close();campaign_bounds_close();director_close();return result;
 }

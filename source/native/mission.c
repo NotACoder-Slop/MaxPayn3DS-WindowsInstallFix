@@ -99,6 +99,19 @@ static void begin_encounter(Mission *m,const Point *spawns) {
     }
 }
 
+void mission_begin_practice(Mission *m) {
+    const RoomHeader *h=room_header();
+    ++m->practice_round;
+    m->defeated=0;
+    for (unsigned i=0;i<PRACTICE_GUNMEN;i++) {
+        Enemy *e=&m->enemies[i];
+        Point spawn=i<2?h->enemies[i]:h->practice_spawns[i-2];
+        *e=(Enemy){.hp=3,.body.position=spawn,.attack=2.3f};
+        e->animation.weapon=i==1?SHOTGUN:BERETTA;
+        m->rounds[i]=magazine(e);
+    }
+}
+
 bool mission_use(Mission *m,Player *p) {
     const RoomHeader *h=room_header();
     if (m->room==START_ROOM && !p->answered && room_near(p,h->phone,1.5f)) p->answered=true;
@@ -110,15 +123,7 @@ bool mission_use(Mission *m,Player *p) {
         m->rifle=true;
         begin_encounter(m,h->rifle_spawns);
     } else if (m->room==STREET && m->rifle && m->defeated==mission_gunmen(m) && room_near(p,h->use,1.9f)) {
-        ++m->practice_round;
-        m->defeated=0;
-        for (unsigned i=0;i<PRACTICE_GUNMEN;i++) {
-            Enemy *e=&m->enemies[i];
-            Point spawn=i<2?h->enemies[i]:h->practice_spawns[i-2];
-            *e=(Enemy){.hp=3,.body.position=spawn,.attack=2.3f};
-            e->animation.weapon=i==1?SHOTGUN:BERETTA;
-            m->rounds[i]=magazine(e);
-        }
+        mission_begin_practice(m);
     } else if (m->room==SUBWAY && !m->cabinet && m->defeated==STREET_GUNMEN && room_near(p,h->use,1.65f)) {
         m->cabinet=true;
         m->painkillers+=4;

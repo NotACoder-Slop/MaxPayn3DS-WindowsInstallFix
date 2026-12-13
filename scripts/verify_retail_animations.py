@@ -13,7 +13,7 @@ from pack_player import worlds
 from xbox_animation import sample_raw,normalization,track_scale
 from pack_campaign_moves import CLIPS
 from skin_poses import definitions
-from animation_rules import encode as encode_body_sets
+from animation_rules import effect_bindings, encode as encode_body_sets
 from pack_animation_timing import encode as encode_timing
 from xbox_disc import archive_root
 
@@ -63,6 +63,9 @@ def verify(disc,folder):
             parsed=MaxKF2Reader().parse(file)
             return {a.animation.object_name.lower():a for a in parsed.keyframe_animations},hashlib.sha256(raw).hexdigest()
         wide,_=tracks('widepose');bones=list(wide);bind=worlds(wide,0)
+        anchors=(folder/'hit_bones.bind').read_bytes()
+        if anchors[:4]==b'AHB2' and anchors!=effect_bindings(bones):
+            raise ValueError('Effect joint differs from the Xbox skeleton')
         weapons={Path(p).stem:ras.member_bytes(archive,entry).decode('latin1') for p,entry in entries.items()
                  if p.startswith('data/database/weapons/') and p.count('/')==3 and p.endswith('.txt')}
         wanted=encode_body_sets(text('skeletons/default_skeleton.txt'),bones,weapons)

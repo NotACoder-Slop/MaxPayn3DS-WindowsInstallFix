@@ -465,6 +465,18 @@ void scene_scope(Camera *c,const Player *p) {
     c->distance=0;
 }
 
+void scene_script_camera(Camera *camera,Point eye,Point forward,Point up) {
+    forward=unit(forward);
+    if(dot(forward,forward)==0)forward=(Point){0,0,1};
+    Point right=unit(cross(up,forward));
+    if(dot(right,right)==0){
+        Point reference=fabsf(forward.y)<.99f?(Point){0,1,0}:(Point){0,0,1};
+        right=unit(cross(reference,forward));
+    }
+    // Keep billboards and camera-relative animation in the same rolled frame as the world.
+    *camera=(Camera){.eye=eye,.forward=forward,.right=right,.up=cross(forward,right)};
+}
+
 bool scene_bodies(Point from,Point dir,float limit,const ShotTarget *targets,unsigned count,Hit *hit,int *actor) {
     bool found=false;
     *actor=-1;
@@ -627,6 +639,33 @@ bool scene_wall_overlap(unsigned first,unsigned count,const Player *body,bool ai
     }
     return false;
 }
+// A walk and a landing use the same circular footprint. The contact height
+// on a bevel is interpolated at the nearest point of the actual triangle.
+static const float foot_radius=.22f;
+static bool support_point(const Triangle *t,float x,float z,bool footprint,Point *point,bool *edge){
+    Point a=t->a,b=t->b,c=t->c;
+    float bx=b.x-a.x,bz=b.z-a.z,cx=c.x-a.x,cz=c.z-a.z;
+    float det=bx*cz-bz*cx;
+    if(fabsf(det)<1.e-7f)return false;
+    float u=((x-a.x)*cz-(z-a.z)*cx)/det,v=(bx*(z-a.z)-bz*(x-a.x))/det;
+    *edge=u<-.0001f || v<-.0001f || u+v>1.0001f;
+    if(!*edge){*point=(Point){x,a.y+u*(b.y-a.y)+v*(c.y-a.y),z};return true;}
+    if(!footprint)return false;
+    const Point vertices[]={a,b,c};
+    float nearest=foot_radius*foot_radius+1.e-7f;
+    bool found=false;
+    for(unsigned i=0;i<3;i++){
+        Point q=vertices[i],r=vertices[(i+1)%3];
+        float dx=r.x-q.x,dz=r.z-q.z,length=dx*dx+dz*dz;
+        float along=length>1.e-12f?fminf(1,fmaxf(0,((x-q.x)*dx+(z-q.z)*dz)/length)):0;
+        float px=q.x+along*dx,pz=q.z+along*dz;
+        float distance=(x-px)*(x-px)+(z-pz)*(z-pz);
+        if(distance>nearest)continue;
+        nearest=distance;*point=(Point){px,q.y+along*(r.y-q.y),pz};found=true;
+    }
+    return found;
+}
+
 static bool try_step_lift(Player *body,float x,float z,bool airborne,bool *player_airborne,bool edge_step) {
     Point *p=&body->position;
     float floor_y=-INFINITY,edge_floor=-INFINITY;bool blocked=false,floor_flat=false;
@@ -648,39 +687,16 @@ static bool try_step_lift(Player *body,float x,float z,bool airborne,bool *playe
         const Point a=t->a,b=t->b,c=t->c;
         if ((hi_x<a.x && hi_x<b.x && hi_x<c.x) || (lo_x>a.x && lo_x>b.x && lo_x>c.x) ||
             (hi_z<a.z && hi_z<b.z && hi_z<c.z) || (lo_z>a.z && lo_z>b.z && lo_z>c.z)) continue;
-        float bx=b.x-a.x,bz=b.z-a.z,cx=c.x-a.x,cz=c.z-a.z;
         if (t->normal_y>.62f) {
-            float det=bx*cz-bz*cx;
-            if (fabsf(det)<1e-7f) continue;
             float toe_x=x,toe_z=z;
             if(airborne && edge_step){
                 float dx=x-p->x,dz=z-p->z,length=hypotf(dx,dz);
                 if(length>.00001f){toe_x+=dx*.22f/length;toe_z+=dz*.22f/length;}
             }
-            float u=((toe_x-a.x)*cz-(toe_z-a.z)*cx)/det, v=(bx*(toe_z-a.z)-bz*(toe_x-a.x))/det;
-            bool edge=!airborne && (u<-.0001f || v<-.0001f || u+v>1.0001f);
-            if(edge){
-                // Support the capsule's footprint, not a single point between
-                // its feet. Otherwise the narrow platform/train sill gap drops
-                // Max onto the track before he can step into the open door.
-                Point corners[3]={a,b,c};float nearest=.23f*.23f;
-                for(unsigned edge=0;edge<3;edge++){
-                    Point q=corners[edge],r=corners[(edge+1)%3];
-                    float ex=r.x-q.x,ez=r.z-q.z,length=ex*ex+ez*ez;
-                    float along=length>1.e-12f?fminf(1,fmaxf(0,((x-q.x)*ex+(z-q.z)*ez)/length)):0;
-                    float px=q.x+along*ex,pz=q.z+along*ez,dx=x-px,dz=z-pz;
-                    if(dx*dx+dz*dz>nearest)continue;
-                    nearest=dx*dx+dz*dz;
-                    u=((px-a.x)*cz-(pz-a.z)*cx)/det;
-                    v=(bx*(pz-a.z)-bz*(px-a.x))/det;
-                }
-            }
-            if (u>=-.0001f && v>=-.0001f && u+v<=1.0001f) {
-                float y=a.y+u*(b.y-a.y)+v*(c.y-a.y);
-                if(y<=p->y+(airborne?.20f:.32f)){
-                    if(edge)edge_floor=fmaxf(edge_floor,y);
-                    else if(y>floor_y){floor_y=y;floor_flat=t->normal_y>.99f;}
-                }
+            Point contact;bool edge;
+            if(support_point(t,toe_x,toe_z,!airborne,&contact,&edge) && contact.y<=p->y+(airborne?.20f:.32f)){
+                if(edge)edge_floor=fmaxf(edge_floor,contact.y);
+                else if(contact.y>floor_y){floor_y=contact.y;floor_flat=t->normal_y>.99f;}
             }
         } else if (fabsf(t->normal_y)<.62f) {
             if(scene_panel_blocks(t,body,(Point){x,p->y,z},airborne)){
@@ -726,7 +742,36 @@ void room_move(Player *p,float dx,float dz) {
     // NPC motion must not leave contacts for the player's next script pass.
     body_contact_count=0;
 }
-
+bool scene_move_npc_direct(Player *p,float dx,float dz){
+    Player candidate=*p;
+    room_move(&candidate,dx,dz);
+    // A head-height sight ray can clear a railing while the body hits it.
+    // Reject a sliding shortcut before committing it, so navigation can
+    // follow the authored route around the obstacle from the original point.
+    if(hypotf(candidate.position.x-p->position.x-dx,candidate.position.z-p->position.z-dz)>.001f)return false;
+    *p=candidate;return hypotf(dx,dz)>.001f;
+}
+bool scene_move_npc_step(Player *p,float dx,float dz,float target_height){
+    float length=hypotf(dx,dz),rise=target_height-p->position.y;
+    if(length<.0001f || rise<=0 || rise>SCENE_STEP_DOWN)return false;
+    // The authored AI graph includes half-metre steps (the bunker console).
+    // Only climb towards a higher node, onto actual walkable collision, with
+    // enough headroom. The player's ordinary step height stays unchanged.
+    Point toe={p->position.x+dx+.22f*dx/length,p->position.y+SCENE_STEP_DOWN+.001f,
+               p->position.z+dz+.22f*dz/length};
+    Hit floor,ceiling;
+    if(!scene_floor_trace(toe,SCENE_STEP_DOWN+.002f,&floor) || floor.normal.y<=.62f)return false;
+    rise=floor.point.y-p->position.y;
+    if(rise<=.001f || rise>SCENE_STEP_DOWN || floor.point.y>target_height+.02f)return false;
+    Point head=p->position;head.y+=p->crouched?1.06f:1.68f;
+    if(scene_trace(head,(Point){0,1,0},rise+.022f,&ceiling))return false;
+    Player candidate=*p;candidate.position.y=floor.point.y;
+    // On a bevel the centre is below the leading toe. Keep the centre's
+    // physical floor rather than requiring it to reach the toe's height.
+    if(!scene_move_npc_direct(&candidate,dx,dz) || candidate.position.y<=p->position.y+.001f ||
+       candidate.position.y>target_height+.02f)return false;
+    *p=candidate;return true;
+}
 
 // A portal may bisect a staircase. Resolve the receiving tread from above
 // within the same step-up and step-down limits as horizontal movement.
@@ -738,9 +783,41 @@ bool scene_settle_step(Player *player,Jump *jump) {
 void scene_move_player(Player *p,Jump *j,float dx,float dz,float dt,bool takeoff) {
     scene_move_gravity(p,j,dx,dz,dt,takeoff,14.f,8.25f);
 }
+// Search only the swept vertical interval. A lower floor under the centre
+// cannot swallow a higher flat ledge that the capsule reaches first.
+static bool landing_support(Point start,float length,Hit *hit){
+    Point lo={start.x-foot_radius,start.y-length,start.z-foot_radius};
+    Point hi={start.x+foot_radius,start.y,start.z+foot_radius};
+    LocalSet *near=local_blocks(lo,hi);
+    Point contacts[2];int best[2]={-1,-1};
+    for(unsigned k=0,total=near?near->count:block_count;k<total;k++){
+        unsigned group=near?near->ids[k]:k;
+        if(!intersects(lo,hi,blocks+group))continue;
+        unsigned limit=(group+1)*BLOCK_SIZE;
+        if(limit>triangle_count)limit=triangle_count;
+        unsigned bits=local_face_mask(near,k,group);
+        for(unsigned i=group*BLOCK_SIZE;bits && i<limit;i++,bits>>=1){
+            if(!(bits&1) || (masks && !(masks[i]&SCENE_BODY)))continue;
+            const Triangle *t=triangles+i;
+            if(t->normal_y<=.62f)continue;
+            Point contact;bool edge;
+            if(!support_point(t,start.x,start.z,true,&contact,&edge) || contact.y<lo.y || contact.y>hi.y)continue;
+            if(best[edge]<0 || contact.y>contacts[edge].y){best[edge]=(int)i;contacts[edge]=contact;}
+        }
+    }
+    if(best[0]<0 && best[1]<0)return false;
+    // Prefer the centre on a continuous incline so adjoining faces cannot
+    // lift the body uphill. A separate, higher flat lip can catch the foot.
+    unsigned edge=best[0]<0 || (best[1]>=0 && triangles[best[1]].normal_y>.99f && contacts[1].y>contacts[0].y+.02f);
+    const Triangle *t=triangles+best[edge];
+    Point normal=unit(cross(add(t->b,t->a,-1),add(t->c,t->a,-1)));
+    if(normal.y<0)normal=add((Point){0},normal,-1);
+    *hit=(Hit){contacts[edge],normal,start.y-contacts[edge].y,(unsigned)best[edge]};
+    return true;
+}
 static bool local_body_trace(unsigned room,Point start,Point direction,float length,Hit *hit){
     (void)room;
-    if(direction.y<0)return scene_floor_trace(start,length,hit);
+    if(direction.y<0)return landing_support(start,length,hit);
     return scene_trace(start,direction,length,hit);
 }
 static void airborne_step(Player *p,Jump *j,float dx,float dz,float dt,float gravity,

@@ -2,8 +2,12 @@
 import argparse
 from pathlib import Path
 import struct
+import sys
 
 import numpy as np
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from native_texture import TEXEL_BYTES
 
 
 ROOMS = ('start', 'alley', 'street', 'subway', 'sidealley', 'deadend',
@@ -17,8 +21,8 @@ def read(path):
     textures = []
     offset = 424
     for _ in range(nt):
-        w, h, _, mip, _, _ = struct.unpack_from('<HHBBBB', data, offset)
-        end = offset + 8 + sum(w*h*2 >> (2*i) for i in range(mip+1))
+        w, h, fmt, mip, _, _ = struct.unpack_from('<HHBBBB', data, offset)
+        end = offset + 8 + sum((w >> i)*(h >> i)*TEXEL_BYTES[fmt] for i in range(mip+1))
         textures.append(data[offset:end])
         offset = end
     batches = list(struct.iter_unpack('<4I', data[offset:offset+nb*16]))

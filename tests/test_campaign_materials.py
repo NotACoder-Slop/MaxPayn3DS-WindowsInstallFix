@@ -98,6 +98,11 @@ def verify(job):
         return sha256(encoded).digest(),encoded[4] in (RGBA4,RGBA8),rgb.getchannel('A').getextrema()[1]==255
     meshes={m.static_mesh_id:m for m in level.static_meshes.static_meshes}
     props=level.dynamic_meshes.dynamic_meshes
+    blast=(assets/(name+'.blast')).read_bytes()
+    assert struct.unpack_from('<4sI',blast)==(b'BLS1',len(props))
+    assert len(blast)==8+(len(props)+7)//8
+    for i,prop in enumerate(props):
+        assert bool(blast[8+i//8] & (1<<(i%8))) == (not prop.config.block_explosions), (name,prop.shared_name)
     bsp={}
     for face in level.bsp.polygons.polygons:bsp.setdefault(face.static_mesh_id,[]).append(face)
     totals=Counter(sky_layers=len(skies),alpha_sky_layers=sum(alpha for _,_,alpha in skies))

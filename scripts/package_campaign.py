@@ -45,12 +45,8 @@ def package(assets,campaign,elf,smdh,output,tool):
         if not (assets/name).is_file():raise ValueError('Missing '+name)
     verify_animations(disc,campaign)
     verify_weapon_effects(disc,campaign)
-    anchors=(campaign/'hit_bones.bind').read_bytes()
-    if len(anchors)!=20:raise ValueError('Missing projectile bone bindings')
-    import struct
-    tag,bones,*joints=struct.unpack('<4s4I',anchors)
-    if tag!=b'AHB1' or bones!=struct.unpack_from('<I',(campaign/'bones.bind').read_bytes())[0] or any(j>=bones for j in joints):
-        raise ValueError('Invalid projectile bone bindings')
+    from animation_rules import verify_effect_bindings
+    verify_effect_bindings(campaign)
     if (campaign/'texts.bin').read_bytes()!=encode_texts(campaign/'objectives'):
         raise ValueError('HUD text bank differs from source captions')
     for test in ('test_native_texture.py','test_triangulate.py','test_world_effect_materials.py'):

@@ -8,7 +8,7 @@ import numpy as np
 from dade.maxpayne import ras
 from max_payne_sdk.max_kf2 import MaxKF2Reader
 from pack_player import worlds
-from animation_rules import encode as encode_body_sets
+from animation_rules import effect_bindings, encode as encode_body_sets
 from xbox_disc import archive_root
 
 CLIPS=('Crouch','ShootDodgeForward','ShootDodgeBackward','ShootDodgeLeft',
@@ -42,7 +42,7 @@ def pack(disc,dest):
         (dest.parent/'bones.bind').write_bytes(struct.pack('<II',len(bones)+1,bones.index('gun'))+
             np.asarray([bind[b][3,:3] for b in bones]+[[0,0,0]],dtype='<f4').tobytes())
         (dest.parent/'torso.bind').write_bytes(struct.pack('<I3f',bones.index('torso'),*bind['torso'][3,:3]))
-        (dest.parent/'hit_bones.bind').write_bytes(struct.pack('<4s4I',b'AHB1',len(bones)+1,*(bones.index(b) for b in ('neck','head','pelvis'))))
+        (dest.parent/'hit_bones.bind').write_bytes(effect_bindings(bones))
         reflection=np.diag([-1.,1.,1.,1.])
         left_socket=reflection@bind['gun']@reflection
         (dest.parent/'left_grip.bind').write_bytes(left_socket[:,:3].T.astype('<f4').tobytes())

@@ -25,7 +25,7 @@ static unsigned drag_count;
 static struct {float mean,spread;} *lifetimes;
 static uint16_t (*variants)[4];
 typedef struct {Point low,high,origin,marker;unsigned room;float ttl;} ClipBox;
-typedef struct {Point origin,forward,up;unsigned owner,room,id,seed;float age,deadline;bool active,attached;} Burst;
+typedef struct {Point origin,forward,up;unsigned owner,room,id,seed,bone;float age,deadline;bool active,attached;} Burst;
 enum { BURSTS=32, SPRITE_LIQUID=0x4000, SPRITE_CLIPPED=0x8000 };
 static Burst bursts[BURSTS];
 static ClipBox boxes[PARTICLE_SOURCES+BURSTS];
@@ -40,7 +40,7 @@ static uint8_t field_slot[LIMIT];
 _Static_assert(PARTICLE_SOURCES<=UINT8_MAX,"Particle source index");
 typedef struct {Point origin,forward,up;unsigned bone;bool ready;} Attachment;
 static Attachment attachments[PARTICLE_SOURCES];
-static const char *const attachment_bones[]={"","neck","head","pelvis"};
+static const char *const attachment_bones[]={"","neck","head","pelvis","torso"};
 static unsigned attachment_bone(const char *name){
     for(unsigned i=1;i<sizeof attachment_bones/sizeof *attachment_bones;i++)
         if(!strcmp(name,attachment_bones[i]))return i;
@@ -486,7 +486,7 @@ void particles_event(unsigned owner,const char *op,const char *name,const char *
         unsigned binding=attachment_bone(bone);
         for(unsigned i=0;i<PARTICLE_SOURCES;i++)
             if(particle_sources[i].owner==owner && (!*bone || (binding && attachments[i].bone==binding)))particle_sources[i].effect=0;
-        if(!*bone)for(unsigned i=0;i<BURSTS;i++)if(bursts[i].owner==owner)bursts[i].active=false;
+        for(unsigned i=0;i<BURSTS;i++)if(bursts[i].owner==owner && (!*bone || (binding && bursts[i].bone==binding)))bursts[i].active=false;
         return;
     }
     unsigned id=0;while(id<num_defs && strcmp(defs[id].name,name))id++;
@@ -495,7 +495,7 @@ void particles_event(unsigned owner,const char *op,const char *name,const char *
         if(groups){
             Point p,f,u;director_pose(owner,&p,&f,&u);
             Burst *b=start_burst(owner,id,director.state[owner].room,p,f,u);
-            if(b)b->attached=true;
+            if(b){b->attached=true;b->bone=attachment_bone(bone);}
         }else emit(owner,id,defs[id].kind==4?12:7);
         return;
     }
@@ -586,7 +586,8 @@ void particles_tick(float dt) {
         Burst *b=bursts+i;if(!b->active)continue;
         if(b->attached){
             if(b->owner>=director.count){b->active=false;continue;}
-            director_pose(b->owner,&b->origin,&b->forward,&b->up);
+            if(!b->bone || !campaign_bone_frame(b->owner,attachment_bones[b->bone],&b->origin,&b->forward,&b->up))
+                director_pose(b->owner,&b->origin,&b->forward,&b->up);
             b->room=director.state[b->owner].room;
         }
         float end=fminf(b->deadline,b->age+dt);

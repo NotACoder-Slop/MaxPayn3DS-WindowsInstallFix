@@ -4,10 +4,37 @@
 #include <stdlib.h>
 #include <string.h>
 Presentation presentation;
+_Static_assert(sizeof(Presentation)==136,"Preserve the checkpoint layout");
+static Tween bars;
+// Xbox globalconfig.txt uses a 0.75 height multiplier on a 240-row image.
+enum { BAR_PIXELS=30, BAR_TICKS=120 };
 static Tween tween(float a,float b,float seconds) {return (Tween){a,b,0,fmaxf(0,seconds)};}
 float presentation_value(Tween t) {
     float progress=t.duration>0?fminf(1,t.time/t.duration):1;
     return t.first+(t.last-t.first)*progress;
+}
+unsigned presentation_bar_pixels(void) {
+    return (unsigned)lroundf(presentation_value(bars));
+}
+Presentation presentation_snapshot(void) {
+    Presentation saved=presentation;
+    saved.bar_start=saved.bar_duration=saved.bar_elapsed=0;
+    if(bars.time<bars.duration && bars.duration*BAR_TICKS<=255){
+        saved.bar_start=0x80 | (uint8_t)lroundf(bars.first);
+        saved.bar_duration=(uint8_t)lroundf(bars.duration*BAR_TICKS);
+        saved.bar_elapsed=(uint8_t)lroundf(bars.time*BAR_TICKS);
+    }
+    return saved;
+}
+void presentation_restore(Presentation saved,bool widescreen) {
+    presentation=saved;
+    float target=widescreen?BAR_PIXELS:0;
+    bars=tween(target,target,0);
+    unsigned first=saved.bar_start&0x7f;
+    if((saved.bar_start&0x80) && first<=BAR_PIXELS && saved.bar_elapsed<saved.bar_duration){
+        bars=tween(first,target,saved.bar_duration/(float)BAR_TICKS);
+        bars.time=saved.bar_elapsed/(float)BAR_TICKS;
+    }
 }
 static uint32_t mix_color(uint32_t a,uint32_t b,float t) {
     uint32_t value=0;
@@ -29,6 +56,7 @@ bool presentation_open(const char *stage,char chapter[64]) {
             memcpy(chapter,row.chapter,sizeof row.chapter);
             presentation=(Presentation){.fog=row.enabled,.fog_from=row.color,.fog_to=row.color,
                 .fov=tween(1,1,0),.visibility=tween(1,1,0),.fog_near=tween(row.near,row.near,0),.fog_far=tween(row.far,row.far,0)};
+            bars=tween(0,0,0);
             found=true;break;
         }
     }
@@ -43,7 +71,10 @@ uint32_t presentation_flash(void) {
     return (presentation.flash_color&0xffffff00u)|(uint32_t)lroundf((presentation.flash_color&255)*opacity);
 }
 void presentation_event(const char *op,const char *const *a,unsigned count,bool keep_hud) {
-    if(!strcmp(op,"gm_changefov") && count>=2) {
+    if(!strcmp(op,"gm_enablewidescreen") && count>=2){
+        bool on=!strcmp(a[0],"true") || atoi(a[0])!=0;
+        bars=tween(presentation_value(bars),on?BAR_PIXELS:0,strtof(a[1],NULL));
+    } else if(!strcmp(op,"gm_changefov") && count>=2) {
         presentation.fov=tween(presentation_value(presentation.fov),fminf(3,fmaxf(.15f,strtof(a[0],NULL))),strtof(a[1],NULL));
     } else if(!strcmp(op,"gm_changefog") && count==4) {
         float duration=strtof(a[3],NULL);
@@ -64,7 +95,7 @@ void presentation_event(const char *op,const char *const *a,unsigned count,bool 
     }
 }
 void presentation_tick(float dt) {
-    Tween *tracks[]={&presentation.fov,&presentation.visibility,&presentation.fog_near,&presentation.fog_far,&presentation.fog_mix,&presentation.fade};
+    Tween *tracks[]={&presentation.fov,&presentation.visibility,&presentation.fog_near,&presentation.fog_far,&presentation.fog_mix,&presentation.fade,&bars};
     for(unsigned i=0;i<sizeof tracks/sizeof tracks[0];i++) tracks[i]->time=fminf(tracks[i]->duration,tracks[i]->time+dt);
     presentation.flash_time=fminf(presentation.flash_in+presentation.flash_hold+presentation.flash_out,presentation.flash_time+dt);
 }

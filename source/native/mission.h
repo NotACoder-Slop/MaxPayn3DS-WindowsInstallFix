@@ -33,6 +33,7 @@ RoomId mission_next_area(const Mission *m);
 Point house_target(const Mission *m);
 unsigned house_page(const Mission *m,const Player *p);
 const char *mission_prompt(const Mission *m,const Player *player);
+void mission_begin_practice(Mission *m);
 bool mission_use(Mission *m,Player *player);
 bool mission_painkiller(Mission *m);
 int mission_exit(const Mission *m,const Player *player);

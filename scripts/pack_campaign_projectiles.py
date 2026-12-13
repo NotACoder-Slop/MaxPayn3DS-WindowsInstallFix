@@ -105,7 +105,7 @@ def pack(disc,out):
                 prop('ricochetspeedmultiplier'),decals.index(decal[1])+1 if decal else 0,flag('debris'),
                 particle[1].encode() if particle else b'',('/'.join(sound.groups())).encode() if sound else b'',mesh.encode())
             phases={'default':0,'ricochet':1,'frozen':2,'explode':3}
-            ops={'ps_starteffect':1,'a_play3dsound':2,'a_playfloating3dsound':2,'p_createprojectile':3,'p_alertenemies':4,'d_createdecal':5}
+            ops={'ps_starteffect':1,'a_play3dsound':2,'a_playfloating3dsound':2,'p_createprojectile':3,'p_alertenemies':4,'d_createdecal':5,'cam_animateinplace':6}
             for block in re.split(r'\[animation\]',body)[1:]:
                 phase=re.match(r'\s*index\s*=\s*projectileanim_(\w+)',block)
                 if not phase or phase[1] not in phases:continue

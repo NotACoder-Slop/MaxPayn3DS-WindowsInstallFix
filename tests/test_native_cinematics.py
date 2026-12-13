@@ -2,7 +2,8 @@
 
 Requires assets built from the user's own disc. --chains additionally audits
 individual cinematic starts; WAITING means a scene needs prior gameplay setup
-or native physics verification, and is never reported as a passing scene.
+or native physics verification. NO_PACKED_CALLER additionally means that no
+packed message could send the forced event. Neither counts as a passing scene.
 """
 import argparse
 from collections import Counter
@@ -24,7 +25,7 @@ def verify(assets, jobs=4, chains=False, report=None):
     rows = []
     with TemporaryDirectory() as scratch:
         probe = Path(scratch) / 'cinematics'
-        modules = ('campaign_nav', 'campaign_bounds', 'pose_bank', 'camera_path', 'save')
+        modules = ('campaign_nav', 'campaign_bounds', 'pose_bank', 'camera_path', 'save', 'presentation')
         subprocess.run([os.environ.get('CC', 'cc'), '-std=c11', '-O2', '-Wall', '-Wextra',
                         '-I' + str(native), project / 'tests/native_cinematic_probe.c',
                         *(native / (name + '.c') for name in modules), '-lm', '-o', probe], check=True)
@@ -37,24 +38,32 @@ def verify(assets, jobs=4, chains=False, report=None):
                 raise RuntimeError(f'{stage} {mode}: {result.stderr or result.stdout}')
             return {'stage': stage, 'mode': mode, 'stdout': result.stdout, 'stderr': result.stderr}
 
-        modes = ('endpoints', 'boot', 'chains') if chains else ('endpoints', 'boot')
+        modes = ('cast', 'endpoints', 'boot') + (('chains',) if chains else ())
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             rows = list(pool.map(run, ((stage, mode) for stage in stages for mode in modes)))
     records = [line.split('\t') for row in rows for line in row['stdout'].splitlines()]
     endpoints = sum(int(row[2]) for row in records if row[0] == 'ENDPOINTS')
+    cast_cues = sum(int(row[2]) for row in records if row[0] == 'CAST_CAMERAS')
+    camera_cues = sum(int(row[3]) for row in records if row[0] == 'CAST_CAMERAS')
+    markers = [int(row[2]) for row in records if row[0] == 'NPC_MARKERS']
     boots = Counter(row[2] for row in records if row[0] == 'BOOT')
     status = Counter(row[5] for row in records if row[0] == 'CHAIN')
-    summary = {'maps': len(stages), 'endpoint_cases': endpoints, 'openings': dict(boots),
+    summary = {'maps': len(stages), 'endpoint_cases': endpoints, 'cast_cues': cast_cues,
+               'camera_cues': camera_cues, 'npc_order_markers': sum(markers), 'openings': dict(boots),
                'cinematic_starts': dict(status), 'records': rows}
     if report:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(summary, indent=2) + '\n')
     print(f'{endpoints} forward/reverse endpoint cases, including pause/resume, passed on {len(stages)} maps')
+    print(f'{cast_cues} authored cast commands and {camera_cues} camera bindings checked')
+    print(f'{sum(markers)} NPC order markers on {sum(n > 0 for n in markers)} maps preserved for the entering actor')
     print('Level openings:', dict(boots))
     if chains:
         print('Individual cinematic starts:', dict(status))
         for row in records:
-            if row[0] == 'CHAIN' and row[5] != 'COMPLETE':
+            if row[0] == 'CHAIN' and row[5] == 'NO_PACKED_CALLER':
+                print('No caller in packed level, check against the disc:', '\t'.join(row[1:]))
+            elif row[0] == 'CHAIN' and row[5] != 'COMPLETE':
                 print('Needs scene context/native verification:', '\t'.join(row[1:]))
     if any(boots[k] for k in ('FAILED', 'WAITING')):
         raise RuntimeError('An opening did not complete')

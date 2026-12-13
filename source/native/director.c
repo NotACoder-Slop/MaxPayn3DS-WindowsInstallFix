@@ -40,7 +40,7 @@ typedef struct {
     PushDoor *doors;unsigned door_count;
     uint32_t mesh_contacts[CAMPAIGN_PROPS/32];
     uint8_t *contacts;
-    bool *scripted_wakeup,*transition_contacts;
+    bool *scripted_wakeup,*transition_contacts,*npc_order_contacts;
     unsigned nonreactive;
     unsigned character_count,trigger_count,use_count;
     uint16_t activator,activator_name,pose_key[16];
@@ -156,7 +156,7 @@ void director_close(void) {
     free(prog.text_slots);free(prog.by_name);free(director.state);free(director.requires_combat_target);free(prog.scripted_wakeup);
     free_combatants();
     free(prog.doors);free(prog.characters);free(prog.contact_triggers);free(prog.contacts);free(prog.use_triggers);free(prog.pose_started);
-    free(prog.trajectory_triggers);free(prog.transition_contacts);
+    free(prog.trajectory_triggers);free(prog.transition_contacts);free(prog.npc_order_contacts);
     free(prog.transform);free(prog.tracks);free(prog.frames);
     director=(Director){0};prog=(Program){0};
 }
@@ -208,6 +208,27 @@ bool director_item_preview(unsigned item){
         }
     }
     return false;
+}
+// Character-collision markers can give an order to the AI that enters
+// them and disarm themselves. The playable Max has no NPC state machine.
+// Leave these markers armed if he happens to pass through one first.
+static bool orders_entering_npc(unsigned id,unsigned activate){
+    const EntityDef *d=prog.def+id;
+    unsigned activator=text_id("activator");
+    bool has_order=false;
+    for(unsigned i=d->first_event;i<d->first_event+d->events;i++){
+        const Event *e=prog.events+i;
+        if(e->type!=EV_ENTITY || e->key!=activate)continue;
+        for(unsigned j=e->first;j<e->first+e->count;j++){
+            const Message *m=prog.messages+j;
+            const char *op=director_text(m->op);
+            if(!strcmp(op,"t_enable") && prog.by_name[m->target]==id && m->count && !truth(director_text(m->args[0])))continue;
+            if(m->target!=activator || (strcmp(op,"c_setstatemachine") && strcmp(op,"c_goto") &&
+               strcmp(op,"c_gotoplayer") && strcmp(op,"c_gotoandshoot")))return false;
+            has_order=true;
+        }
+    }
+    return has_order;
 }
 static bool damaging_event(const EntityDef *d,unsigned key,bool lethal_only){
     unsigned activator=text_id("activator"),player=text_id("player"),kill=text_id("c_kill"),
@@ -448,8 +469,9 @@ bool director_open(const char *stage,DirectorAction action,FILE *journal) {
         if(!prog.trajectory_triggers)goto fail;
     }
     prog.doors=calloc(prog.trigger_count+1,sizeof(*prog.doors));
+    prog.npc_order_contacts=calloc(h->entities,sizeof(*prog.npc_order_contacts));
     prog.transition_contacts=calloc(h->entities,sizeof(*prog.transition_contacts));
-    if(!prog.doors || !prog.use_triggers || !prog.characters || !prog.contact_triggers || !prog.contacts || !prog.transition_contacts) goto fail;
+    if(!prog.doors || !prog.use_triggers || !prog.characters || !prog.contact_triggers || !prog.contacts || !prog.transition_contacts || !prog.npc_order_contacts) goto fail;
     for(unsigned i=0;i<h->strings;i++){
         if(prog.by_name[i]!=DIRECTOR_NONE)continue;
         char *name=prog.strings+prog.offsets[i],*ext=strrchr(name,'.');
@@ -469,6 +491,7 @@ bool director_open(const char *stage,DirectorAction action,FILE *journal) {
         if((prog.def[i].trigger==1 || prog.def[i].trigger==3) && prog.def[i].radius+.38f<.9f)
             prog.transition_contacts[i]=!damaging_event(prog.def+i,activate,false) &&
                 transition_event(i,EV_ENTITY,activate,0);
+        if(prog.def[i].trigger==3)prog.npc_order_contacts[i]=orders_entering_npc(i,activate);
         if(prog.def[i].flags&4) prog.characters[c++]=i;
         if(prog.def[i].trigger==0)prog.use_triggers[u++]=i;
         if(prog.def[i].trigger==2)prog.trajectory_triggers[v++]=i;
@@ -780,6 +803,37 @@ void director_preload_sounds(void (*preload)(const char *group,const char *name)
 void director_start(void) {
     for(unsigned i=0;i<director.count;i++) {prog.activator=i;dispatch(i,EV_START,0);}
     prog.activator=0;
+}
+// Chapter openings can relay a timer endpoint through FSM_Send before the
+// camera takes control. Match the live event conditions just as dispatch does.
+static bool takes_player_controls(unsigned id,enum EventType type,unsigned key){
+    if(id>=director.count)return false;
+    const EntityDef *d=director.def+id;
+    for(unsigned i=d->first_event;i<d->first_event+d->events;i++){
+        const Event *e=prog.events+i;
+        if(e->type!=type || e->key!=key ||
+           (e->condition!=DIRECTOR_NONE && e->condition!=director.state[id].state))continue;
+        for(unsigned j=e->first;j<e->first+e->count;j++){
+            const Message *m=prog.messages+j;
+            if(!m->count)continue;
+            const char *op=director_text(m->op);
+            if(!strcmp(op,"gm_setplayercontrols") && !truth(director_text(m->args[0])))return true;
+            if(type==EV_ARRIVE && !strcmp(op,"fsm_send") &&
+               takes_player_controls(prog.by_name[m->target],EV_SEND,m->args[0]))return true;
+        }
+    }
+    return false;
+}
+void director_hold_opening_controls(void){
+    if(!director.controls || director.camera!=DIRECTOR_NONE || director.path.path!=DIRECTOR_NONE)return;
+    for(unsigned i=0;i<director.count;i++){
+        const EntityState *s=director.state+i;
+        if(s->clip==DIRECTOR_NONE || s->reverse || s->paused)continue;
+        const AnimationClip *clip=prog.clips+s->clip;
+        if(memcmp(clip->start,clip->end,sizeof clip->start) || !takes_player_controls(i,EV_ARRIVE,clip->name))continue;
+        director.controls=false;
+        return;
+    }
 }
 void director_hit(unsigned id,float damage) {
     if(id>=director.count) return;
@@ -1098,7 +1152,7 @@ bool director_player(Player *p,unsigned room,bool use) {
         if(d->trigger==4) inside=inside && facing;
         bool fired=(d->trigger==1 || d->trigger==3 || d->trigger==4) && inside && !e->inside;
         e->inside=inside;
-        if(fired) director_event(i,EV_ENTITY,"t_activate");
+        if(fired && !prog.npc_order_contacts[i]) director_event(i,EV_ENTITY,"t_activate");
     }
     if(!director.controls || player->dead || player->room!=room || player->position.x!=p->position.x ||
        player->position.y!=p->position.y || player->position.z!=p->position.z){

@@ -3,6 +3,24 @@ import re
 import struct
 
 
+EFFECT_BONES = ('neck', 'head', 'pelvis', 'shoulders', 'foot-l', 'foot-r')
+
+
+def effect_bindings(bones):
+    return struct.pack('<4s7I', b'AHB2', len(bones)+1, *(bones.index(name) for name in EFFECT_BONES))
+
+
+def verify_effect_bindings(campaign):
+    data = (campaign/'hit_bones.bind').read_bytes()
+    layouts = {b'AHB1': '<4s4I', b'AHB2': '<4s7I'}
+    fmt = layouts.get(data[:4])
+    if not fmt or len(data) != struct.calcsize(fmt):
+        raise ValueError('Invalid projectile bone table')
+    _, count, *indices = struct.unpack(fmt, data)
+    if count != struct.unpack_from('<I', (campaign/'bones.bind').read_bytes())[0] or any(i>=count for i in indices) or len(set(indices))!=len(indices):
+        raise ValueError('Invalid projectile bone indices')
+
+
 def clean(text):
     return re.sub(r'//[^\r\n]*|/\*.*?\*/', '', text, flags=re.S)
 

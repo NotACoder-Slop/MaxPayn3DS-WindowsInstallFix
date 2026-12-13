@@ -18,6 +18,24 @@ static void record_tip(unsigned owner,const char *op,const char *const *args,uns
  const char *const required[]={"tip_01","tip_06","tip_12","tip_37","tip_44","tip_49","tip_50","tip_54"};
  for(unsigned i=0;i<sizeof required/sizeof *required;i++)if(!strcmp(args[0],required[i]))training_tips|=1u<<i;
 }
+// The manor has three similarly named cameras. Only these three positive
+// attachments are reached on the authored route from the entrance to Part III.
+static const char *const manor_cameras[]={
+ "::office_entrance::camera1","::office::camera2","::u::camera1"
+};
+static unsigned manor_camera_count;
+static bool manor_camera_mismatch;
+static void record_manor_camera(unsigned owner,const char *op,const char *const *args,unsigned count){
+ record_tip(owner,op,args,count);
+ if(strcmp(op,"cam_attachtodo") || !count || strtof(args[0],NULL)<=0)return;
+ const char *name=owner<director.count?director_text(director.def[owner].name):"";
+ if(manor_camera_count>=sizeof manor_cameras/sizeof *manor_cameras ||
+    strcmp(name,manor_cameras[manor_camera_count])){
+  fprintf(stderr,"Unexpected manor camera %s at shot %u\n",name,manor_camera_count+1);
+  manor_camera_mismatch=true;
+ }
+ manor_camera_count++;
+}
 static unsigned room;
 unsigned campaign_room_id(void){return room;}
 
@@ -25,17 +43,22 @@ FILE *campaign_file(const char *name){char path[512];snprintf(path,sizeof path,"
 typedef struct {unsigned id;char action[32];} Step;
 static PlatformContact *support;
 void room_move(Player *p,float dx,float dz){p->position.x+=dx;p->position.z+=dz;}
+bool scene_move_npc_direct(Player *p,float dx,float dz){room_move(p,dx,dz);return hypotf(dx,dz)>.001f;}
+bool scene_move_npc_step(Player *p,float x,float z,float height){(void)p;(void)x;(void)z;(void)height;return false;}
 static void advance(unsigned ticks){
  for(unsigned k=0;k<ticks && !director.next_level && !director.finished && !director.failed;k++){
   float dt=director.speed/30.f;
   for(unsigned i=1;i<director.count;i++) if(director.def[i].flags&4) support[i]=campaign_remote_floor(director.state[i].room,director.state[i].position);
   director_camera_tick(1.f/30.f);director_tick(dt);
   for(unsigned i=1;i<director.count;i++) if(director.def[i].flags&4) {
-    float before=director.state[i].position.y;campaign_ride(support[i],&director.state[i].position);agents[i].riding=fabsf(before-director.state[i].position.y)>.0001f;
+    Point before=director.state[i].position;campaign_ride(support[i],&director.state[i].position);
+    agents[i].riding=support[i].prop>=0;
+    Point after=director.state[i].position;
+    agents[i].carried=fabsf(after.x-before.x)+fabsf(after.y-before.y)+fabsf(after.z-before.z)>.0001f;
   }
   for(unsigned i=1;i<director.count;i++){
    EntityState *e=director.state+i;
-   if(!(director.def[i].flags&4) || agents[i].riding || e->dead || e->target>=director.count)continue;
+   if(!(director.def[i].flags&4) || agents[i].carried || e->dead || e->target>=director.count)continue;
    EntityState *t=director.state+e->target;Point target;director_pose(e->target,&target,NULL,NULL);
    float dx=target.x-e->position.x,dz=target.z-e->position.z,dist=hypotf(dx,dz);
    if(t->room!=e->room || fabsf(e->position.y-target.y)>1.1f || (!director.controls && dist>2))campaign_nav_step(agents+i,&e->position,&e->room,target,t->room,dt,2.f*dt,room,&e->yaw,!strncmp(director_text(e->ai),"crouch",6));
@@ -67,6 +90,18 @@ static void visit(const char *name,const char *event,unsigned duration) {
     Step step={.id=i};strcpy(step.action,event);operate(&step);advance(duration);
     return;
  }
+}
+// A living actor in the off-map staging room is not part of a playable wave.
+static bool training_wave(unsigned first,unsigned last){
+ for(unsigned n=1;n<=6;n++){
+  char name[48];snprintf(name,sizeof name,"::teleport::e%02u",n);
+  unsigned id=director_find(name);if(id>=director.count)return false;
+  const EntityState *e=director.state+id;
+  bool active=e->enabled && !e->dead && e->hp>0 && e->room!=director.def[id].room;
+  if(active!=(n>=first && n<=last))return false;
+  if(active && strcmp(director_text(e->weapon),n==2?"pumpshotgun":"beretta"))return false;
+ }
+ return true;
 }
 static bool test_lockers(void){
  unsigned doors[4];
@@ -470,7 +505,8 @@ int main(int argc,char **argv){
                              !strcmp(argv[4],"--service-shaft") ||
                              !strcmp(argv[4],"--crane-awareness"))))return 2;
  root=argv[1];FILE *input=fopen(argv[3],"r");if(!input)return 3;
- if(!director_open(argv[2],record_tip,stderr))return 4;
+ bool manor_route=argc==4 && !strcmp(argv[2],"p2_l4-3");
+ if(!director_open(argv[2],manor_route?record_manor_camera:record_tip,stderr))return 4;
  if(argc==5 && !strcmp(argv[4],"--wounds")){
   bool ok=test_wounds();fclose(input);director_close();return ok?0:9;
  }
@@ -521,23 +557,32 @@ int main(int argc,char **argv){
   visit("::alley2::use_04","t_activate",300);
   visit("::street::use_04","t_activate",450);
   visit("::street::t_dispenser","t_activate",180);
+  bool waves=training_wave(1,3);
   for(unsigned i=1;i<=3;i++){
    char name[48];snprintf(name,sizeof name,"::teleport::e%02u",i);visit(name,"death",200);
   }
   visit("::subway::t_medikit","t_activate",260);
   visit("::subway::t_health","t_activate",480);
   visit("::street::t_01","t_activate",480);
+  waves=waves && training_wave(4,6);
   for(unsigned i=4;i<=6;i++){
    char name[48];snprintf(name,sizeof name,"::teleport::e%02u",i);visit(name,"death",200);
   }
   advance(900);visit("::secret::player collide trigger 00","t_activate",90);
   visit("::street::t_dispenser","t_activate",150);
-  bool repeat=false;
-  for(unsigned i=1;i<director.count;i++)
-   if(!strcmp(director_text(director.def[i].name),"::teleport::e01"))repeat=!director.state[i].dead;
-  printf("tutorial\t%s\n",training_tips==255 && repeat?"TRAINING COMPLETE":"PENDING");
-  if(training_tips!=255 || !repeat)fprintf(stderr,"Tutorial tips %x, repeat %d\n",training_tips,repeat);
-  campaign_nav_close();campaign_bounds_close();free(agents);free(support);director_close();return 0;
+  unsigned button=director_find("::street::t_dispenser");
+  for(unsigned round=0;round<2;round++){
+   waves=waves && training_wave(1,6) && button<director.count && !director.state[button].enabled;
+   for(unsigned i=1;i<=6;i++){
+    char name[48];snprintf(name,sizeof name,"::teleport::e%02u",i);visit(name,"death",60);
+    waves=waves && button<director.count && director.state[button].enabled==(i==6);
+   }
+   if(!round)visit("::street::t_dispenser","t_activate",150);
+  }
+  bool passed=training_tips==255 && waves;
+  printf("tutorial\t%s\n",passed?"TRAINING COMPLETE":"PENDING");
+  if(!passed)fprintf(stderr,"Tutorial tips %x, encounter sequence %d\n",training_tips,waves);
+  campaign_nav_close();campaign_bounds_close();free(agents);free(support);director_close();return passed?0:9;
  }
  if(!strcmp(argv[2],"p1_l3b-4")){
   visit("::startroom::door_trigger","t_activate",2000);
@@ -580,5 +625,10 @@ int main(int argc,char **argv){
  }
  printf("%s\t%s\n",argv[2],director.finished?"CREDITS":director.next_level?director_text(director.next_level):director.failed?"SCRIPT ERROR":"PENDING");
  campaign_nav_close();campaign_bounds_close();free(agents);free(support);
- director_close();return 0;
+ director_close();
+ if(manor_route && (manor_camera_mismatch || manor_camera_count!=sizeof manor_cameras/sizeof *manor_cameras)){
+  fprintf(stderr,"Manor route recorded %u camera attachments\n",manor_camera_count);
+  return 9;
+ }
+ return 0;
 }

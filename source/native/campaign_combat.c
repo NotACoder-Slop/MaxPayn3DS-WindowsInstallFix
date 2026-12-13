@@ -5,6 +5,7 @@
 #include "audio_bank.h"
 #include "particles.h"
 #include "game_rules.h"
+#include "npc_ai.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -97,7 +98,7 @@ static bool read_drops(FILE *file,unsigned types_count){
         cue_index[type]=j;
         while(j<h.count && cues[j].type==type){
             ProjectileCue c=cues[j++];
-            if(c.phase>4 || !c.op || c.op>5 || !memchr(c.key,0,sizeof c.key))return false;
+            if(c.phase>4 || !c.op || c.op>6 || !memchr(c.key,0,sizeof c.key))return false;
         }
     }
     cue_index[types_count]=j;if(j!=h.count)return false;
@@ -320,21 +321,22 @@ static bool target_ray(Point eye,Point target,float range,Point *dir,float *dist
     return true;
 }
 // The first segment is in the room from which we trace the aperture.
-static bool clear_segment(unsigned room,Point start,Point dir,float distance,int target_prop){
+static bool clear_segment(unsigned room,Point start,Point dir,float distance,int target_prop,bool blast){
     Hit hit;int prop;
-    return !campaign_ray_projectile(room,start,dir,distance,false,&hit,&prop) ||
-           (target_prop>=0 && prop==target_prop);
+    bool blocked=blast?campaign_ray_blast(room,start,dir,distance,&hit,&prop):
+                       campaign_ray_projectile(room,start,dir,distance,false,&hit,&prop);
+    return !blocked || (target_prop>=0 && prop==target_prop);
 }
-static bool sight_clear_to_prop(unsigned current,Point start,Point dir,float distance,const CampaignExit *exit,int target_prop){
-    if(!exit)return clear_segment(current,start,dir,distance,target_prop);
+static bool sight_clear_to_prop(unsigned current,Point start,Point dir,float distance,const CampaignExit *exit,int target_prop,bool blast){
+    if(!exit)return clear_segment(current,start,dir,distance,target_prop,blast);
     float boundary=distance;CampaignExit crossing;
     if(!campaign_ray_exit(current,start,dir,&boundary,director.exits,&crossing) || crossing.id!=exit->id ||
-       !clear_segment(current,start,dir,boundary,-1))return false;
+       !clear_segment(current,start,dir,boundary,-1,blast))return false;
     Point remote=campaign_transform(exit,along(start,dir,boundary),false);
-    return clear_segment(exit->room,remote,campaign_transform(exit,dir,true),distance-boundary,target_prop);
+    return clear_segment(exit->room,remote,campaign_transform(exit,dir,true),distance-boundary,target_prop,blast);
 }
 static bool sight_clear(unsigned current,Point start,Point dir,float distance,const CampaignExit *exit){
-    return sight_clear_to_prop(current,start,dir,distance,exit,-1);
+    return sight_clear_to_prop(current,start,dir,distance,exit,-1,false);
 }
 bool combat_sight(unsigned room,Point eye,unsigned target_room,Point target,float range,bool activation,Point *direction) {
     unsigned current=campaign_room_id();
@@ -566,8 +568,10 @@ static void alert_enemies(const Projectile *p,float radius){
     for(unsigned slot=1;slot<target_count;slot++){
         unsigned i=target_ids[slot];
         EntityState *e=director.state+i;
+        const char *weapon=director_text(e->weapon);
         if(i==p->owner || e->hostile || !e->enabled || e->dead || combat_waits_for_target(i) ||
-           (!*director_text(e->ai) && !*director_text(e->weapon)))continue;
+           !npc_can_acquire_enemy(director_text(e->ai),director_text(director.def[i].model),
+                                       *weapon && strcmp(weapon,"empty")))continue;
         Point apparent;float distance;
         if(campaign_sound_path(p->room,p->position,e->room,e->position,director.exits,&apparent,&distance) &&
            distance<radius)e->hostile=true;
@@ -594,6 +598,7 @@ static void phase_events(const Projectile *p,unsigned phase,float after,float th
                 }
             }
         }
+        if(c->op==6 && effects)effects->camera_cue=c->key;
         if(c->op==4)alert_enemies(p,c->amount*.01f);
         if(c->op==5 && effects){
             Hit floor;int prop;
@@ -611,7 +616,7 @@ static float blast_distance(const Projectile *p,unsigned room,Point at,float rad
         float distance=length(along(at,p->position,-1));
         if(distance<.001f)return distance;
         Point ray=along((Point){0},along(at,p->position,-1),1.f/distance);
-        return distance<=radius && sight_clear_to_prop(room,p->position,ray,distance,NULL,target_prop)?distance:INFINITY;
+        return distance<=radius && sight_clear_to_prop(room,p->position,ray,distance,NULL,target_prop,true)?distance:INFINITY;
     }
     // A room boundary can rotate and translate the coordinate system. Follow
     // the actual aperture and check cover on both sides, including off camera.
@@ -622,7 +627,7 @@ static float blast_distance(const Projectile *p,unsigned room,Point at,float rad
         Point target=campaign_from_room_neighbour(p->room,slot,at),ray;
         float distance;
         if(target_ray(p->position,target,radius,&ray,&distance) &&
-           sight_clear_to_prop(p->room,p->position,ray,distance,exit,target_prop))return distance;
+           sight_clear_to_prop(p->room,p->position,ray,distance,exit,target_prop,true))return distance;
     }
     return INFINITY;
 }
@@ -748,7 +753,10 @@ static void tick_projectiles(float dt,Effects *effects,bool settling) {
         } else if(p->age>10 || p->position.y< -1000) p->active=false;
     }
 }
-void combat_tick(float dt,Effects *effects){tick_projectiles(dt,effects,false);}
+void combat_tick(float dt,Effects *effects){
+    if(effects)effects->camera_cue=NULL;
+    tick_projectiles(dt,effects,false);
+}
 void combat_settle_drops(float dt){tick_projectiles(dt,NULL,true);}
 const char *combat_mesh(const Projectile *p,bool *pickup) {
     if(!p->active) return NULL;
