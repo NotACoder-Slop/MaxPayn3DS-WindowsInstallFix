@@ -17,6 +17,24 @@ from install_game import source_image
 
 
 class BuilderTests(unittest.TestCase):
+    def test_projectile_camera_reference(self):
+        from campaign_refs import projectile_refs
+        projectile = struct.pack('<48s32s4f4H', b'grenade', b'', *([0]*8))
+        bank = (struct.pack('<4sII', b'MPB1', 1, 0) + projectile +
+                struct.pack('<4sI4sI', b'DRO1', 0, b'VFX1', 1) + bytes(148) +
+                struct.pack('<4sI', b'PHX1', 1))
+        tail = struct.pack('<4sI4sIf4B', b'DFX1', 0, b'PHY2', 1, 0, 0, 0, 0, 0)
+        with TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            for op in (6, 7):
+                cue = struct.pack('<5H64s', 0, 3, 0, op, 1, b'explosion')
+                (folder/'projectiles.bin').write_bytes(bank + cue + tail)
+                if op == 6:
+                    self.assertEqual(list(projectile_refs(folder)), [(('camera', 'explosion'), 'grenade')])
+                else:
+                    with self.assertRaisesRegex(ValueError, 'Invalid projectile cue'):
+                        list(projectile_refs(folder))
+
     def test_self_contained_image_and_determinism(self):
         with TemporaryDirectory() as scratch:
             folder = Path(scratch)

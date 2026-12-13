@@ -186,11 +186,12 @@ def projectile_refs(folder):
             raise ValueError('Missing mesh for '+name)
     tag,count=struct.unpack_from('<4sI',data,phase)
     if tag!=b'PHX1' or len(data)<phase+8+74*count:raise ValueError('Missing projectile frame events')
+    asset_types={1:'particle',2:'audio',3:'projectile',6:'camera'}
     for index,stage,frame,op,amount,raw in struct.iter_unpack('<5H64s',data[phase+8:phase+8+74*count]):
-        if index>=rows or stage>4 or op not in (1,2,3,4,5):raise ValueError('Invalid projectile cue')
-        if op<=3:
+        if index>=rows or stage>4 or not 1<=op<=6:raise ValueError('Invalid projectile cue')
+        if op in asset_types:
             name=data[12+104*index:60+104*index].split(b'\0')[0].decode()
-            yield (('particle','audio','projectile')[op-1],raw.split(b'\0')[0].decode()),name
+            yield (asset_types[op],raw.split(b'\0')[0].decode()),name
     at=phase+8+74*count
     tag,count=struct.unpack_from('<4sI',data,at)
     end=at+8+68*count
