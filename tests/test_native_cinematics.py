@@ -48,9 +48,15 @@ def verify(assets, jobs=4, chains=False, report=None):
     markers = [int(row[2]) for row in records if row[0] == 'NPC_MARKERS']
     boots = Counter(row[2] for row in records if row[0] == 'BOOT')
     status = Counter(row[5] for row in records if row[0] == 'CHAIN')
+    # A nested start may rely on an earlier trigger. Only report it as seen
+    # if its exact event ran during a completed opening on that same map.
+    completed = {r[1] for r in records if r[0] == 'BOOT' and r[2] == 'COMPLETE'}
+    covered = {tuple(r[1:5]) for r in records if r[0] == 'COVERED' and r[1] in completed}
+    during_opening = [r[1:5] for r in records if r[0] == 'CHAIN' and r[5] == 'WAITING'
+                      and tuple(r[1:5]) in covered]
     summary = {'maps': len(stages), 'endpoint_cases': endpoints, 'cast_cues': cast_cues,
                'camera_cues': camera_cues, 'npc_order_markers': sum(markers), 'openings': dict(boots),
-               'cinematic_starts': dict(status), 'records': rows}
+               'cinematic_starts': dict(status), 'waiting_seen_in_openings': during_opening, 'records': rows}
     if report:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(summary, indent=2) + '\n')
@@ -60,12 +66,15 @@ def verify(assets, jobs=4, chains=False, report=None):
     print('Level openings:', dict(boots))
     if chains:
         print('Individual cinematic starts:', dict(status))
+        print('Waiting starts reached during completed map openings:', len(during_opening))
         for row in records:
             if row[0] == 'CHAIN' and row[5] == 'NO_PACKED_CALLER':
                 print('No caller in packed level, check against the disc:', '\t'.join(row[1:]))
+            elif row[0] == 'CHAIN' and row[5] == 'WAITING' and row[1:5] in during_opening:
+                continue
             elif row[0] == 'CHAIN' and row[5] != 'COMPLETE':
                 print('Needs scene context/native verification:', '\t'.join(row[1:]))
-    if any(boots[k] for k in ('FAILED', 'WAITING')):
+    if boots['GAMEPLAY'] + boots['COMPLETE'] != len(stages) or any(boots[k] for k in ('FAILED', 'WAITING')):
         raise RuntimeError('An opening did not complete')
     return 2 if any(count for state, count in status.items() if state != 'COMPLETE') else 0
 

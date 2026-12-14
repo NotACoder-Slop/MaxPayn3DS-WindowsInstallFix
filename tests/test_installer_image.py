@@ -85,6 +85,21 @@ class BuilderTests(unittest.TestCase):
                     self.assertEqual(struct.unpack_from('<I', data, 40)[0], 0)
                     self.assertLess(len(data), 2 << 20)
 
+    def test_hbl_language_and_version_match_embedded_icon(self):
+        version = (ROOT/'VERSION').read_text().strip()
+        for locale in ('en', 'ru'):
+            code = ROOT/'installer/code'/locale
+            engine = (code/'engine.bin').read_bytes()
+            icon = (code/'maxpayne.smdh').read_bytes()
+            offset, length = struct.unpack_from('<II', engine, 32)
+            self.assertEqual(icon[:4], b'SMDH')
+            self.assertEqual(engine[offset:offset+length], icon)
+            title = icon[520:648].decode('utf-16le').split('\0')[0]
+            description = icon[648:904].decode('utf-16le').split('\0')[0]
+            self.assertEqual(title, 'MaxPayn3DS ' + locale.upper())
+            self.assertIn(' ' + version + ' ', description)
+            self.assertIn(('BUILD ' + version + ' ').encode(), engine)
+
     def test_rejects_embedded_game_as_code_input(self):
         with TemporaryDirectory() as scratch:
             folder = Path(scratch); engine = folder/'code'

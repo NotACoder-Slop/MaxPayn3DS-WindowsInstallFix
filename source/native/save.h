@@ -15,6 +15,8 @@ bool save_unlock_mode(unsigned mode);
 bool save_completed(void);
 bool save_completion(void);
 bool save_info(unsigned slot,SaveHeader *header);
+// Includes payload verification and the same fallback selection as save_read.
+bool save_loadable_info(unsigned slot,SaveHeader *header);
 bool save_loadable(unsigned slot);
 unsigned save_autosave_slot(const char *stage);
 void save_begin_run(void);

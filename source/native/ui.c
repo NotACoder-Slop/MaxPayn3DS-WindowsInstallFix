@@ -474,12 +474,26 @@ unsigned ui_save_slot;
 static SaveHeader slot_info[SAVE_BONUS+1];
 static char slot_chapter[SAVE_BONUS+1][64];
 static unsigned modes;
-static bool slot_valid[SAVE_BONUS+1],any_save,allow_save,cleared;
+static bool slot_valid[SAVE_BONUS+1],slot_checked[SAVE_BONUS+1],any_save,allow_save,cleared;
+static bool check_slot(unsigned i){
+    if(!slot_checked[i]){
+        slot_valid[i]=save_loadable_info(i,slot_info+i);
+        slot_checked[i]=true;
+    }
+    return slot_valid[i];
+}
+static void refresh_shortcuts(bool paused){
+    cleared=save_completed();modes=save_unlocked_modes();
+    memset(slot_checked,0,sizeof slot_checked);
+    memset(slot_valid,0,sizeof slot_valid);
+    // The writer is drained before the menu opens. Stop at the first valid
+    // save here and defer the rest of the SD reads until browsing the list.
+    any_save=check_slot(paused?1:0);
+    for(unsigned i=0;!any_save && i<=SAVE_BONUS;i++)any_save=check_slot(i);
+}
 static void refresh_slots(void) {
-    any_save=false;cleared=save_completed();modes=save_unlocked_modes();
-    for(unsigned i=0;i<=SAVE_BONUS;i++) {
-        slot_valid[i]=save_info(i,slot_info+i);any_save|=slot_valid[i];
-        slot_chapter[i][0]=0;
+    for(unsigned i=0;i<=SAVE_BONUS;i++){
+        check_slot(i);slot_chapter[i][0]=0;
     }
     FILE *file=campaign_file("stages.idx");
     if(!file)return;
@@ -504,7 +518,7 @@ static unsigned menu_slot(enum Page page,int row){
     return row;
 }
 static bool select_save(unsigned slot){
-    // Validate only the requested save. Checking every payload would stall the pause menu.
+    // Recheck the selected file even if the menu has been open for a while.
     if(!save_loadable(slot)){
         ui_notice(MP_TEXT("Ошибка чтения сохранения","Could not read save"));
         return false;
@@ -594,6 +608,11 @@ static int menu_first(enum Page page,bool paused){
         if(first<0 || a.y<b.y || (a.y==b.y && a.x<b.x))first=i;
     }
     return first<0?0:first;
+}
+static int next_menu_page(enum Page page,int top,bool paused){
+    for(int i=top+menu_rows(page);i<menu_entries(page);i++)
+        if(menu_selectable(page,i,paused))return i;
+    return menu_first(page,paused);
 }
 static int menu_valid_position(enum Page page,int index,bool paused){
     if(menu_selectable(page,index,paused))return index;
@@ -718,7 +737,10 @@ static void draw_menu(enum Page page,int selected,int top,bool paused,int card){
     }
     if(page!=ROOT && entries>rows){
         char count[32];snprintf(count,sizeof count,"%d / %d",top/rows+1,(entries+rows-1)/rows);text_px(10,215,12,count,MUTED,150);
-        box(170,210,140,26,PANEL);centered(170,215,140,14,top+rows<entries?MP_TEXT("Дальше >","More >"):MP_TEXT("< Сначала","< First"),PAPER);
+        int next=next_menu_page(page,top,paused);
+        if(next<top || next>=top+rows){
+            box(170,210,140,26,PANEL);centered(170,215,140,14,next>top?MP_TEXT("Дальше >","More >"):MP_TEXT("< Сначала","< First"),PAPER);
+        }
     }else if(page==GRAPHICS)text_px(10,220,11,MP_TEXT("После загрузки уровня","Applies on next level load"),MUTED,310);
     flush();
 }
@@ -745,8 +767,11 @@ static void calibrate_gyro(void){
     }else if(result==GYRO_CALIBRATION_MOVED)ui_notice(MP_TEXT("Консоль двигалась. Повторите калибровку.","Movement detected. Please calibrate again."));
 }
 static UiChoice menu_loop(bool paused,bool can_save,UiPauseFrame redraw,void *context) {
-    allow_save=can_save;refresh_slots();
+    allow_save=can_save;refresh_shortcuts(paused);
+    bool listed=false;
     enum Page page=ROOT;int positions[sizeof pages/sizeof *pages]={0},columns[sizeof pages/sizeof *pages]={0};
+    enum Page parents[sizeof pages/sizeof *pages];
+    for(unsigned i=0;i<sizeof pages/sizeof *pages;i++)parents[i]=pages[i].parent;
     positions[ROOT]=menu_first(ROOT,paused);
     int top=0,card=0;bool dirty=true;
     static unsigned attract;
@@ -810,7 +835,9 @@ static UiChoice menu_loop(bool paused,bool can_save,UiPauseFrame redraw,void *co
             if(page!=ROOT && inside(back_rect,pt.px,pt.py))back=true;
             else if(page==CREDITS)accept=pt.py>=208;
             else if(page!=ROOT && entries>menu_rows(page) && inside((TouchRect){170,210,140,26},pt.px,pt.py)){
-                *position=top+menu_rows(page)<entries?top+menu_rows(page):0;dirty=true;continue;
+                int next=next_menu_page(page,top,paused);
+                if(next<top || next>=top+menu_rows(page)){*position=next;dirty=true;}
+                continue;
             }else for(int row=0;row<menu_rows(page) && row+top<entries;row++){
                 TouchRect r=entry_rect(page,row,paused);int i=top+row;
                 if(!r.w || !inside(r,pt.px,pt.py))continue;
@@ -842,7 +869,7 @@ static UiChoice menu_loop(bool paused,bool can_save,UiPauseFrame redraw,void *co
         if(back) {
             if(page==ROOT && paused) return UI_RESUME;
             if(page==CREDITS){if(paused){if(redraw)redraw(0,context);else room_pause_image(true);}else ui_title();}
-            if(page!=ROOT){page=p->parent;top=0;dirty=true;}
+            if(page!=ROOT){page=parents[page];top=0;dirty=true;}
             continue;
         }
         if(page==CREDITS) {
@@ -885,10 +912,13 @@ static UiChoice menu_loop(bool paused,bool can_save,UiPauseFrame redraw,void *co
         case NEWGAME:selected_mode=(enum GameMode)e->argument;return UI_CAMPAIGN;
         case PRESET:if(ui_settings.scheme!=e->argument){ui_settings.scheme=e->argument;settings_dirty=true;}break;
         case LEAVE:return paused?UI_TITLE:UI_EXIT;
-        case BACK:page=p->parent;break;
+        case BACK:page=parents[page];break;
         case INFO:control_help(page,e);break;
         case SUB:if(e->argument==TRAIN_MENU && !full_training)return UI_TUTORIAL;
+            // Aim and Gyroscope are reachable both directly and via Controls.
+            parents[e->argument]=page;
             page=(enum Page)e->argument;
+            if((page==LOAD_SLOTS || page==SAVE_SLOTS) && !listed){refresh_slots();listed=true;}
             if(page==CREDITS){
                 gfxSet3D(false);card=0;
                 movie_play("credits.mpv");load_top("romfs:/credits0.565");

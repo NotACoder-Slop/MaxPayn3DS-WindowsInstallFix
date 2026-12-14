@@ -33,11 +33,14 @@ uint32_t save_hash(const void *data,size_t n) {
 static void path(char *buf,unsigned slot,unsigned bank) {
     snprintf(buf,64,"sdmc:/3ds/maxpayne/save%02u%c.dat",slot,'a'+bank);
 }
+static bool valid_stage(const char *stage) {
+    return stage && stage[0] && strspn(stage,"abcdefghijklmnopqrstuvwxyz0123456789_-")==strlen(stage);
+}
 static bool inspect(const char *name,SaveHeader *h) {
     FILE *f=fopen(name,"rb");if(!f) return false;
     bool ok=fread(h,sizeof(*h),1,f)==1 && !memcmp(h->tag,"MPS1",4) && h->bytes && h->bytes<=SAVE_DATA_LIMIT &&
         memchr(h->stage,0,sizeof h->stage) && memchr(h->room,0,sizeof h->room) &&
-        h->stage[0] && strspn(h->stage,"abcdefghijklmnopqrstuvwxyz0123456789_-")==strlen(h->stage) &&
+        valid_stage(h->stage) &&
         !fseek(f,0,SEEK_END) && ftell(f)==(long)(sizeof(*h)+h->bytes);
     fclose(f);return ok;
 }
@@ -79,9 +82,12 @@ static int loadable_bank(unsigned slot,SaveHeader *h) {
     }
     return -1;
 }
+bool save_loadable_info(unsigned slot,SaveHeader *h){
+    return loadable_bank(slot,h)>=0;
+}
 bool save_loadable(unsigned slot){
     SaveHeader h;
-    return loadable_bank(slot,&h)>=0;
+    return save_loadable_info(slot,&h);
 }
 
 unsigned save_autosave_slot(const char *stage) {
@@ -149,8 +155,10 @@ static uint32_t next_generation(void) {
     return last_generation;
 }
 bool save_write(unsigned slot,const char *stage,const char *room,uint32_t sig,const void *data,size_t size) {
-    if(slot>SAVE_BONUS || !size || size>SAVE_DATA_LIMIT || strlen(stage)>=32) return false;
-    SaveHeader old={0},h={.tag={'M','P','S','1'},.signature=sig,.bytes=size,.crc=save_hash(data,size)};
+    SaveHeader old={0};
+    if(slot>SAVE_BONUS || !data || !size || size>SAVE_DATA_LIMIT || !room ||
+       !valid_stage(stage) || strlen(stage)>=sizeof old.stage)return false;
+    SaveHeader h={.tag={'M','P','S','1'},.signature=sig,.bytes=size,.crc=save_hash(data,size)};
     int current=newest(slot,&old);h.generation=next_generation();
     snprintf(h.stage,sizeof h.stage,"%s",stage);snprintf(h.room,sizeof h.room,"%s",room);
     unsigned bank=current==0?1:0;
@@ -174,6 +182,9 @@ bool save_write(unsigned slot,const char *stage,const char *room,uint32_t sig,co
     if(ok)ok=inspect(name,&written) && !memcmp(&written,&h,sizeof h) &&
              check_payload(name,&written,&intact) && intact;
     if(ok)remember_point(slot,bank,h.generation);
+    // A flush/close failure can leave a complete-looking file. Do not let
+    // that rejected generation shadow the untouched good bank on restart.
+    else remove(name);
     return ok;
 }
 

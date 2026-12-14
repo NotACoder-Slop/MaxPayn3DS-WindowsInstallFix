@@ -2239,7 +2239,11 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
     // Optional weapon tails must not evict the budget for steps or opening props.
     preload_weapon_sounds(false);
     ui_loading_progress(90);
-    if(!preload_stage_models() || (saved && !warm_restored_models()) || !async_save_open())goto done;
+    if(!preload_stage_models() || (saved && !warm_restored_models()))goto done;
+    // A worker needs its own stack. If the system cannot provide it, use
+    // the verified manual write path for this map instead of aborting load.
+    bool background_saves=async_save_open();
+    if(!background_saves && log_file)fputs("SAVE worker unavailable, using synchronous checkpoints\n",log_file);
     pose_bank_prepare_cache();
     warm_nearby_poses();
     if(log_file){
@@ -2331,7 +2335,8 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
         setup.contact=svcGetSystemTick()-section;section=svcGetSystemTick();
         if(director.autosave && player_input && !player->dead && svcGetSystemTick()>=autosave_retry_at) {
             u64 save_start=svcGetSystemTick();
-            if(snapshot(true,automatic_slot,stage,&p,&jump,&anim,cooldown))director.autosave=false;
+            if(snapshot(background_saves,automatic_slot,stage,&p,&jump,&anim,cooldown))director.autosave=false;
+            else autosave_retry_at=svcGetSystemTick()+5ULL*SYSCLOCK_ARM11;
             previous+=svcGetSystemTick()-save_start;
         }
         setup.save=svcGetSystemTick()-section;section=svcGetSystemTick();

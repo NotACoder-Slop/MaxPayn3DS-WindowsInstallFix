@@ -56,7 +56,12 @@ build/host/test-native-gyro: tests/native_gyro_probe.c source/native/gyro.c sour
 	@mkdir -p build/host
 	$(CC_HOST) $(HOST_FLAGS) -Itests/ui_host -Isource/native tests/native_gyro_probe.c -lm -o $@
 
-test: build/host/test-native-presentation build/host/test-particle-share build/host/test-world-depth build/host/test-campaign-bounds build/host/test-native-gyro build/host/test-native-scene build/host/test-campaign-ballistics build/host/test-npc-ai build/host/test-native-nav build/host/test-native-voice build/host/test-pose-frame-cache
+build/host/test-save-recovery: tests/test_save_recovery.c source/native/save.c source/native/save.h
+	@mkdir -p build/host
+	$(CC_HOST) $(HOST_FLAGS) $< -o $@
+
+test: build/host/test-native-presentation build/host/test-particle-share build/host/test-world-depth build/host/test-campaign-bounds build/host/test-native-gyro build/host/test-native-scene build/host/test-campaign-ballistics build/host/test-npc-ai build/host/test-native-nav build/host/test-native-voice build/host/test-pose-frame-cache build/host/test-save-recovery
+	./build/host/test-save-recovery
 	./build/host/test-native-presentation
 	./build/host/test-campaign-bounds
 	./build/host/test-native-gyro

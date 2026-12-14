@@ -18,23 +18,41 @@ static void record_tip(unsigned owner,const char *op,const char *const *args,uns
  const char *const required[]={"tip_01","tip_06","tip_12","tip_37","tip_44","tip_49","tip_50","tip_54"};
  for(unsigned i=0;i<sizeof required/sizeof *required;i++)if(!strcmp(args[0],required[i]))training_tips|=1u<<i;
 }
-// The manor has three similarly named cameras. Only these three positive
-// attachments are reached on the authored route from the entrance to Part III.
-static const char *const manor_cameras[]={
- "::office_entrance::camera1","::office::camera2","::u::camera1"
+// Forcing a single camera event leaves out the moving train, door or mast.
+// Check the positive attachments and returns of control on the complete route.
+static const char *const train_shots[]={
+ "::startroom::mover::camera1","::outdoor1::camera2","::1::camera3","control",
+ "::blood02::camera1","::rooftoprails::camera2","::dirtyroom::camera3","::dirtyroom::camera4","control",
+ "::rails::camera1","::rails::camera2","::rails::camera3","::rails::cam_rotator::camera4",
+ "::rails::camera6","::rails::camera5","::rails::camera7","control",NULL
 };
-static unsigned manor_camera_count;
-static bool manor_camera_mismatch;
-static void record_manor_camera(unsigned owner,const char *op,const char *const *args,unsigned count){
+static const char *const manor_shots[]={
+ "::office_entrance::camera1","::office::camera2","control","::u::camera1","control",NULL
+};
+static const char *const roof_shots[]={
+ "::outside::cin1_cam1","::outside::cin1_cam2","::outside::cin1_cam3","::outside::cin1_cam4",
+ "::outside::cin1_cam5","::outside::cin1_cam6","control","::outside::cin2_cam1","::outside::cin2_cam2","control",
+ "::outside::cam_rotator::e_cam1","::outside::e_cam2","::outside::mast_falling::1::pivot_helper1::2::3::e_cam3",
+ "::outside::e_cam4","::outside::e_cam4b","::outside::e_cam5_rotator::e_cam5","::outside::e_cam6",
+ "::outside::e_cam7","::outside::e_cam8","::outside::e_cam9","::outside::e_cam10",
+ "::outside::e_cam13_rotator::e_cam13","::outside::e_cam14","::outside::cam_dummy::e_cam15",
+ "::startroom::end_credits::camera_01",NULL
+};
+static const char *const *expected_shots;
+static unsigned shot_index;
+static bool shot_mismatch;
+static void record_route_camera(unsigned owner,const char *op,const char *const *args,unsigned count){
  record_tip(owner,op,args,count);
- if(strcmp(op,"cam_attachtodo") || !count || strtof(args[0],NULL)<=0)return;
- const char *name=owner<director.count?director_text(director.def[owner].name):"";
- if(manor_camera_count>=sizeof manor_cameras/sizeof *manor_cameras ||
-    strcmp(name,manor_cameras[manor_camera_count])){
-  fprintf(stderr,"Unexpected manor camera %s at shot %u\n",name,manor_camera_count+1);
-  manor_camera_mismatch=true;
- }
- manor_camera_count++;
+ if(!count || shot_mismatch)return;
+ const char *name;
+ if(!strcmp(op,"gm_setplayercontrols") && (!strcmp(args[0],"true") || !strcmp(args[0],"1")))name="control";
+ else if(!strcmp(op,"cam_attachtodo") && strtof(args[0],NULL)>0 && owner<director.count)
+  name=director_text(director.def[owner].name);
+ else return;
+ if(!expected_shots[shot_index] || strcmp(name,expected_shots[shot_index])){
+  fprintf(stderr,"Unexpected camera event %s at step %u\n",name,shot_index+1);
+  shot_mismatch=true;
+ }else shot_index++;
 }
 static unsigned room;
 unsigned campaign_room_id(void){return room;}
@@ -505,8 +523,12 @@ int main(int argc,char **argv){
                              !strcmp(argv[4],"--service-shaft") ||
                              !strcmp(argv[4],"--crane-awareness"))))return 2;
  root=argv[1];FILE *input=fopen(argv[3],"r");if(!input)return 3;
- bool manor_route=argc==4 && !strcmp(argv[2],"p2_l4-3");
- if(!director_open(argv[2],manor_route?record_manor_camera:record_tip,stderr))return 4;
+ if(argc==4){
+  if(!strcmp(argv[2],"p1_l3b-4"))expected_shots=train_shots;
+  if(!strcmp(argv[2],"p2_l4-3"))expected_shots=manor_shots;
+  if(!strcmp(argv[2],"p3_l7-3"))expected_shots=roof_shots;
+ }
+ if(!director_open(argv[2],expected_shots?record_route_camera:record_tip,stderr))return 4;
  if(argc==5 && !strcmp(argv[4],"--wounds")){
   bool ok=test_wounds();fclose(input);director_close();return ok?0:9;
  }
@@ -626,8 +648,8 @@ int main(int argc,char **argv){
  printf("%s\t%s\n",argv[2],director.finished?"CREDITS":director.next_level?director_text(director.next_level):director.failed?"SCRIPT ERROR":"PENDING");
  campaign_nav_close();campaign_bounds_close();free(agents);free(support);
  director_close();
- if(manor_route && (manor_camera_mismatch || manor_camera_count!=sizeof manor_cameras/sizeof *manor_cameras)){
-  fprintf(stderr,"Manor route recorded %u camera attachments\n",manor_camera_count);
+ if(expected_shots && (shot_mismatch || expected_shots[shot_index])){
+  fprintf(stderr,"%s stopped matching after %u camera events\n",argv[2],shot_index);
   return 9;
  }
  return 0;

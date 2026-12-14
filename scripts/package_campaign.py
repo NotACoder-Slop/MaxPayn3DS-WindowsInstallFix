@@ -83,6 +83,14 @@ def package(assets,campaign,elf,smdh,output,tool):
         for stage in sorted(maps):
             subprocess.run([events,stage],cwd=campaign,check=True)
         subprocess.run([sys.executable,root/'tests/test_native_cinematics.py',campaign],check=True)
+        # Use the actual UI atlas and a disposable SD for menu/save recovery.
+        ui=Path(scratch)/'ui_probe'
+        (Path(scratch)/'romfs:').symlink_to(assets.resolve(),target_is_directory=True)
+        language_flags=['-DMP_LANGUAGE_EN'] if locale=='en' else []
+        subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',*language_flags,
+                        '-I',root/'tests/ui_host','-I',root/'source/native',root/'tests/native_ui_probe.c',
+                        root/'source/native/save.c',root/'source/native/touch.c','-lm','-o',ui],check=True)
+        subprocess.run([ui],cwd=scratch,check=True)
         doors=Path(scratch)/'door_probe'
         subprocess.run(['cc','-std=c11','-O2','-I',root/'source/native',root/'tests/native_door_probe.c',
                         *(root/'source/native'/(module+'.c') for module in ('director','campaign_bounds','pose_bank','camera_path','save','portal')),

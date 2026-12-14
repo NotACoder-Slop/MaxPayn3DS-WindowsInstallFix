@@ -8,6 +8,7 @@ on:
       - 'source/native/**'
       - 'VERSION'
       - 'tests/test_installer_image.py'
+      - 'tests/test_save_recovery.c'
       - 'tests/test_decal_fade.py'
       - '.github/workflows/installer.yml'
   pull_request:
@@ -40,3 +41,5 @@ jobs:
           printf '\n' | bash Install-macOS.command --check-tools
           .installer/python/bin/python tests/test_installer_image.py
           .installer/python/bin/python tests/test_decal_fade.py
+          make build/host/test-save-recovery
+          ./build/host/test-save-recovery

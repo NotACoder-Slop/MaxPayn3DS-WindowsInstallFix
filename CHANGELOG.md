@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 — 2026-12-14
+
+- Show the chapter and room from the intact save copy that the game will load. Continue and Quickload are disabled when neither copy of the corresponding slot passes verification.
+- Keep the last working checkpoint after an SD write fails. A level can still start and save checkpoints if the background save thread cannot start. In this case saving may briefly pause gameplay.
+- Skip empty pages when tapping through Load Game and return to the first occupied page after the last one.
+- Return to the menu that opened Aim or Gyroscope when using Back or B, including the shortcuts under Controls.
+- Add regression checks for damaged saves, interrupted writes, menu navigation, HBL language and version labels, and camera order from the train chase through the manor and rooftop finale. The save format is unchanged.
+
 ## 0.3.0 — 2026-12-13
 
 - Restore the original camera movement on grenade and M79 detonations during gameplay.

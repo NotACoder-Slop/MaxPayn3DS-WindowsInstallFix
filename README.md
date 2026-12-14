@@ -2,9 +2,9 @@
 
 **MaxPayn3DS** is a fan-made native Max Payne port for **Old 3DS and New 3DS**, playable through the Homebrew Launcher. This is an early-access port. You need your own supported Xbox copy.
 
-**Version 0.3.0** restores training fights, fixes escort routes and rooftop footing, and brings back the original camera shake for grenades and M79 rounds. Smoke and muzzle flashes keep their shape when a cutscene rolls the camera. [Full changelog](CHANGELOG.md)
+**Version 0.3.1** fixes incorrect chapter labels after save corruption, keeps checkpoints working if the background save thread cannot start, and improves navigation in the load and controls menus. [Full changelog](CHANGELOG.md)
 
-[Download 0.3.0](https://github.com/regularfoot/MaxPayn3DS/archive/refs/tags/v0.3.0.zip) · [Build on Windows or macOS](#easy-build--windows-and-macos)
+[Download 0.3.1](https://github.com/regularfoot/MaxPayn3DS/archive/refs/tags/v0.3.1.zip) · [Build on Windows or macOS](#easy-build--windows-and-macos)
 
 ![MaxPayn3DS on Nintendo 3DS](docs/maxpayn3ds-poster.png)
 
@@ -91,7 +91,7 @@ do not require administrator privileges or change system Python. Neither a
 compiler nor the 3DS SDK needs to be installed by the player: audited precompiled
 port code is included as a build input, without any Xbox resources.
 
-**Updating to 0.3.0** requires a fresh build because the 3DSX contains the converted levels, character models and audio tables. Extract the new release into a fresh folder, run the launcher with your disc image and replace only the game’s `.3dsx` and `.smdh` files on the SD card. Keep the existing saves and settings in `3ds/maxpayne/`. No original game data is included or downloaded by the scripts.
+**Updating to 0.3.1** keeps the existing save format. Extract the new release into a fresh folder, run the launcher with your disc image and replace only the game’s `.3dsx` and `.smdh` files on the SD card. Keep your saves and settings in `3ds/maxpayne/`. No original game data is included or downloaded by the scripts.
 
 <a id="build-and-install"></a>
 
@@ -120,7 +120,7 @@ Use a separate checkout for each disc to keep the generated files separate. To c
 
 The campaign build writes `dist/native-full/3ds/maxpayne/maxpayne.3dsx`. Copy it to `3ds/maxpayne/maxpayne.3dsx` on your SD card and run it through the Homebrew Launcher. The game writes saves and settings beside the executable. Set `GAME_DISC` if you extracted the game to a different directory, and `ASSET_PYTHON` if your converters use a separate Python environment. The full 3DSX embeds your locally prepared game data.
 
-For a manual upgrade to 0.3.0, regenerate the native assets and campaign data using the commands above. If you use two voice languages, repeat the optional conversion below before the final build.
+For a manual upgrade from 0.3.0 to 0.3.1, you can reuse your converted 0.3.0 data. If upgrading from an earlier version, regenerate the native assets and campaign data using the commands above. If you use two voice languages, repeat the optional conversion below before the final build.
 
 ### Optional second voice language
 
@@ -138,6 +138,8 @@ If your disc has English objective strings but you use a Russian interface, an o
 The second source must also be your own extracted Xbox copy. The voice packer converts its sound definitions and comic narration locally, adds language-marked audio variants, and deduplicates identical PCM data. No voice recordings, game tables, comics, or converted game data are supplied by this repository. For an English base with optional Russian speech, use `MP_LANG=en` and `VOICE_LANGUAGE=ru` with your Russian disc as `VOICE_DISC`. Re-run asset preparation when adding or changing a second voice source.
 
 ## Testing status
+
+For 0.3.1, automated tests covered 67 campaign transitions, all 69 map openings, 1,622 room portals and 15,306 animation endpoint cases. Save recovery tests simulated a damaged copy and a failed SD write in all 13 campaign slots. Both menu languages passed button and touch checks. Azahar replays covered the train chase, the manor, the ending, the Part II prologue, explosion camera movement and checkpoint recovery with the save thread disabled. This release still needs a complete playthrough on hardware.
 
 For 0.3.0, the tester confirmed the bunker scientist reaches his destination on a physical 3DS. Azahar checks covered the training encounters, the manor cameras, the 90-degree camera roll in the Part II prologue and the M79 explosion. Host checks covered 67 campaign transitions and all 69 map openings. Physical-console checks for the new camera effects and rooftop footing are pending.
 

@@ -69,7 +69,18 @@ static void quicksave_checks(void){
     inputs[steps++]=KEY_DUP;inputs[steps++]=0;
     inputs[steps++]=KEY_DRIGHT;inputs[steps++]=KEY_A;
     assert(menu_loop(true,true,NULL,NULL)==UI_LOAD && ui_save_slot==1);
+    // Both headers remain readable. The menu and hotkey must use the same
+    // intact generation as the loader, even across a chapter change.
+    assert(save_write(1,"p3_l3-3","storage",42,"next",4));
+    FILE *bad=fopen("sdmc:/3ds/maxpayne/save01b.dat","rb+");
+    assert(bad && !fseek(bad,sizeof(SaveHeader),SEEK_SET) && fputc('!',bad)!=EOF && !fclose(bad));
+    step=steps=0;tap(230,110);tap(60,102);
+    assert(menu_loop(true,true,NULL,NULL)==UI_LOAD && ui_save_slot==1);
+    assert(slot_valid[1] && !strcmp(slot_info[1].stage,"tutorial") && !strcmp(slot_info[1].room,"entry"));
+    assert(pause_input(KEY_Y,0,false)==UI_LOAD && ui_save_slot==1);
     assert(!remove("sdmc:/3ds/maxpayne/save01a.dat"));
+    assert(pause_input(KEY_Y,0,false)==UI_RESUME && !slot_valid[1] && !any_save);
+    assert(!remove("sdmc:/3ds/maxpayne/save01b.dat"));
     assert(!rmdir("sdmc:/3ds/maxpayne") && !rmdir("sdmc:/3ds") && !rmdir("sdmc:"));
     assert(!chdir("..") && !rmdir(scratch));
 }
@@ -106,6 +117,11 @@ static void navigation_checks(void){
     memset(slot_valid,0,sizeof slot_valid);slot_valid[2]=slot_valid[5]=true;
     column=0;assert(menu_move(LOAD_SLOTS,2,KEY_DDOWN,false,&column)==5);
     assert(menu_valid_position(LOAD_SLOTS,4,false)==5);
+    assert(next_menu_page(LOAD_SLOTS,0,false)==5);
+    assert(next_menu_page(LOAD_SLOTS,4,false)==2); // Empty trailing pages wrap.
+    slot_valid[12]=true;
+    assert(next_menu_page(LOAD_SLOTS,4,false)==12 && next_menu_page(LOAD_SLOTS,12,false)==2);
+    slot_valid[12]=false;
     assert(menu_first(ROOT,false)==2); // No autosave: start on New Game, not Tutorial.
     assert(menu_keys(KEY_CPAD_UP)==KEY_DUP && menu_keys(KEY_CPAD_RIGHT|KEY_A)==(KEY_DRIGHT|KEY_A));
     MenuRepeat repeat={0};
@@ -137,6 +153,22 @@ static void navigation_checks(void){
         }
         for(int i=0;i<menu_entries(page);i++)if(menu_selectable(page,i,paused))assert(reached[i]);
     }
+}
+static void submenu_checks(void){
+    uint8_t horizontal=ui_settings.stick_horizontal,gyro=ui_settings.gyro;
+    ui_settings.stick_horizontal=100;ui_settings.gyro=1;
+    // Enter through the second Options page, then use both Back actions.
+    step=steps=0;tap(230,172);tap(230,221);tap(50,65); // Controls
+    tap(230,115); // Gyroscope
+    tap(50,100); // Gyro sensitivity
+    inputs[steps++]=KEY_B;inputs[steps++]=KEY_B;
+    tap(50,165); // Controls -> Aim Sensitivity
+    tap(64,105); // minimum horizontal sensitivity
+    tap(270,20); // back to Controls
+    tap(230,115);tap(50,60); // Gyroscope -> toggle
+    assert(menu_loop(false,false,NULL,NULL)==UI_EXIT);
+    assert(ui_settings.stick_horizontal==MIN_PERCENT && !ui_settings.gyro);
+    ui_settings.stick_horizontal=horizontal;ui_settings.gyro=gyro;
 }
 int main(void){
     assert(ui_init(NULL,false));
@@ -257,6 +289,7 @@ int main(void){
     assert(change(VOICE,1) && ui_settings.voice!=preferred);
     navigation_checks();
     quicksave_checks();
+    submenu_checks();
     step=steps=0;memset(inputs,0,sizeof inputs);full_training=false;
     inputs[steps++]=KEY_CPAD_DOWN;inputs[steps++]=0;inputs[steps++]=KEY_A;
     assert(menu_loop(false,false,NULL,NULL)==UI_TUTORIAL);
