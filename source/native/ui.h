@@ -15,6 +15,10 @@ typedef struct {
     int16_t gyro_bias[3]; // Calibrated sensor zero in milli-degrees per second
 } UiSettings;
 extern UiSettings ui_settings;
+typedef enum { GRAPHICS_PERFORMANCE, GRAPHICS_QUALITY, GRAPHICS_MAXIMUM } GraphicsMode;
+// Latched on level load so pause-menu edits cannot switch half a pipeline.
+extern GraphicsMode graphics_mode;
+void ui_apply_graphics(void);
 bool ui_touch_shortcuts(void);
 bool ui_touch_slow(void);
 unsigned ui_texture_limit(bool sky);
@@ -43,7 +47,7 @@ void ui_journal_link(void);
 void ui_journal(const char *objective,const char items[3][96],const char *caption);
 void ui_caption(const char *area,const char *caption);
 typedef enum { COMIC_PAGE,COMIC_ZOOM_AVAILABLE,COMIC_ZOOM } ComicView;
-void ui_comic(bool last,bool single,ComicView view);
+void ui_comic(bool last,bool single,ComicView view,bool revealing);
 void ui_notice(const char *text);
 void ui_pause_image(uint16_t *fb);
 void ui_loading_progress(unsigned percent);

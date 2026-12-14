@@ -292,6 +292,10 @@ bool pose_message_matches(unsigned action,const char *op,const char *first,const
 bool pose_has_event(unsigned action,const char *op){
     return pose_has_target_event(action,NULL,op);
 }
+bool pose_cues_finished(unsigned action,float through){
+    CueRange range=range_for(action);
+    return !range.count || cue_rows[range.first+range.count-1].frame<=through*pose_bank_rate(action);
+}
 bool pose_has_target_event(unsigned action,const char *target,const char *op){
     CueRange range=range_for(action);
     for(unsigned i=0;i<range.count;i++){

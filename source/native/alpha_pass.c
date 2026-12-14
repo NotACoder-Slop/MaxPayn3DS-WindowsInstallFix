@@ -31,7 +31,7 @@ void alpha_begin(int uniform,C3D_AttrInfo *world,C3D_AttrInfo *sprite,C3D_AttrIn
     scene_fog_enabled=fog_enabled;scene_fog_color=fog_color;used=0;
 }
 static unsigned next_draw(unsigned i,bool decals){
-    while(i<used && (list[i].style==ALPHA_DECAL)!=decals)i++;
+    while(i<used && (list[i].style==ALPHA_DECAL || list[i].style==ALPHA_CONTACT)!=decals)i++;
     return i;
 }
 static bool same_batch(const Draw *a,const Draw *b){
@@ -72,7 +72,8 @@ static void draw_queued(void){
                     fog=draw_fog;
                 }
                 bool skin=style==ALPHA_SKIN_LIT || style==ALPHA_SKIN_TINT;
-                C3D_SetAttrInfo(world?world_attr:skin?skin_attr:sprite_attr);
+                bool particle=style==ALPHA_PARTICLE || style==ALPHA_GLOW || style==ALPHA_CONTACT;
+                C3D_SetAttrInfo(world?world_attr:(skin || particle)?skin_attr:sprite_attr);
                 C3D_CullFace(skin || style==ALPHA_WORLD_DEPTH_CULLED?GPU_CULL_FRONT_CCW:GPU_CULL_NONE);
                 C3D_DepthTest(true,world_compare(),surface_depth?GPU_WRITE_ALL:GPU_WRITE_COLOR);
                 C3D_AlphaTest(true,GPU_GREATER,style==ALPHA_WORLD || surface_depth || style==ALPHA_DECAL?15:(world || skin)?0:style==ALPHA_MARK?4:3);
@@ -83,7 +84,12 @@ static void draw_queued(void){
                     if(style==ALPHA_BEACON)C3D_TexEnvSrc(C3D_GetTexEnv(0),C3D_RGB,GPU_TEXTURE0,GPU_CONSTANT,GPU_PRIMARY_COLOR);
                 }else{
                     C3D_TexEnv *env=C3D_GetTexEnv(0);C3D_TexEnvInit(env);
-                    if(skin){
+                    if(particle){
+                        // The room shader already forwards RGBA bytes for skins.
+                        // Tint each quad without splitting batches or reordering them.
+                        C3D_TexEnvSrc(env,C3D_Both,GPU_TEXTURE0,GPU_PRIMARY_COLOR,GPU_CONSTANT);
+                        C3D_TexEnvFunc(env,C3D_Both,GPU_MODULATE);
+                    }else if(skin){
                         C3D_TexEnvSrc(env,C3D_Both,GPU_TEXTURE0,style==ALPHA_SKIN_TINT?GPU_CONSTANT:GPU_PRIMARY_COLOR,GPU_CONSTANT);
                         C3D_TexEnvFunc(env,C3D_RGB,GPU_MODULATE);
                         C3D_TexEnvScale(env,C3D_RGB,style==ALPHA_SKIN_TINT?GPU_TEVSCALE_1:GPU_TEVSCALE_2);
@@ -92,7 +98,7 @@ static void draw_queued(void){
             }
             // Reuse state within this eye. Blending and submission order stay the same.
             bool source_changed=style_changed || !previous || !!previous->texture!=!!d->texture;
-            if(source_changed && (style==ALPHA_MARK || style==ALPHA_PARTICLE || style==ALPHA_GLOW))
+            if(source_changed && style==ALPHA_MARK)
                 C3D_TexEnvSrc(C3D_GetTexEnv(0),C3D_Both,d->texture?GPU_TEXTURE0:GPU_CONSTANT,GPU_CONSTANT,GPU_CONSTANT);
             if((!d->texture || style==ALPHA_BEACON || style==ALPHA_SKIN_TINT) &&
                (source_changed || previous->color!=d->color))C3D_TexEnvColor(C3D_GetTexEnv(0),d->color);

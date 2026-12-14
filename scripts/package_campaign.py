@@ -38,7 +38,8 @@ def package(assets,campaign,elf,smdh,output,tool):
     for name in MOVIES:
         if bool(movie_source(disc,name)) != (campaign/(name+'.mpv')).is_file():
             raise ValueError(f'Rebuild campaign movie data for {name}')
-    for pattern,expected in [('cast/*.actor',47),('cases/*.mesh',5),('pages/*.565',211),('weapons/*.mesh',13),('weapons/*.motion',13),('weapons/*.fx',13),('loading/*.565',69)]:
+    for pattern,expected in [('cast/*.actor',47),('cases/*.mesh',5),('pages/*.565',211),('pages/*.pan',210),
+                             ('weapons/*.mesh',13),('weapons/*.motion',13),('weapons/*.fx',13),('loading/*.565',69)]:
         if len(list(campaign.glob(pattern)))!=expected:raise ValueError('Incomplete '+pattern)
     if not (assets/"weapons.ui").is_file():raise ValueError("Missing Xbox weapon icon atlas")
     for name in ('menu.ui','pause.tex'):

@@ -36,7 +36,8 @@ def converter_fingerprint(root):
     digest=hashlib.sha256()
     unchanged_assets={'install_game.py','bundle_builder_code.py','build_image.py','campaign_romfs.py','build_native.py'}
     files=[f for f in (root/'scripts').glob('*.py') if f.name not in unchanged_assets]
-    files.extend([root/'installer/requirements.txt',root/'installer/sources.json'])
+    files.extend([root/'installer/requirements.txt',root/'installer/sources.json',
+                  root/'scripts/particle_atlas_layout.json'])
     for path in sorted(files):digest.update(path.name.encode());digest.update(path.read_bytes())
     return digest.hexdigest()
 
@@ -178,6 +179,8 @@ def validate_assets(native, campaign, locale, disc=None):
             if bool(movie_source(disc,name)) != (campaign/(name+'.mpv')).is_file():
                 raise ValueError('Incomplete disc movies: '+name)
         pages=campaign/'pages'
+        if {p.stem for p in pages.glob('*.pan')} != {p.stem for p in pages.glob('*.565')} - {'black'}:
+            raise ValueError('Incomplete graphic novel panel timings')
         comic_audio.verify(comic_audio.sources(disc,pages),pages)
         verify_animations(disc,campaign)
         verify_effects(disc,campaign)

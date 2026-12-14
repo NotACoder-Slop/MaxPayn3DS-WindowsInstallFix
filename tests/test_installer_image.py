@@ -17,6 +17,21 @@ from install_game import source_image
 
 
 class BuilderTests(unittest.TestCase):
+    def test_particle_sequences_and_legacy_banks(self):
+        from campaign_refs import check_particle_tracks
+        previews = [(0, 1, 3, 4), (64, 64, 64, 64)]
+        header = struct.pack('<4sI2B80x', b'FXA1', 6, 2, 3)
+        bank = header + struct.pack('<9H', 0, 5, 6, 0, 1, 2, 3, 4, 64)
+        check_particle_tracks(b'', 1, previews, 2)
+        check_particle_tracks(bank, 1, previews, 2)
+        # A corrupt frame between the preview keys must also be rejected.
+        bad = header + struct.pack('<9H', 0, 5, 6, 0, 1, 128, 3, 4, 64)
+        for data in (bad, bank[:-1], bank + b'X', bank[:9] + b'\0' + bank[10:]):
+            with self.assertRaises(ValueError):
+                check_particle_tracks(data, 1, previews, 2)
+        with self.assertRaises(ValueError):
+            check_particle_tracks(bank, 1, previews[::-1], 2)
+
     def test_projectile_camera_reference(self):
         from campaign_refs import projectile_refs
         projectile = struct.pack('<48s32s4f4H', b'grenade', b'', *([0]*8))

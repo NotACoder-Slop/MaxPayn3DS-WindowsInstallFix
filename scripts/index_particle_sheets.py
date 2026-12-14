@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 from dade.maxpayne import ras
 from max_payne_sdk.max_type import parseType
-from rps_layers import layout_key, parse_layers, selected_frames
+from rps_layers import layout_key, parse_layers
 from xbox_disc import archive_root
 
 BASE='data/database/particles/'
@@ -76,7 +76,7 @@ def build(disc,obb,output):
             frames={};grids={}
             for layer in layers:
                 for seq in layer.sequences:
-                    for rgb,mask,w,h in selected_frames(seq):
+                    for rgb,mask,w,h in seq:
                         if rgb in frames:continue
                         ref=Image.open(io.BytesIO(images[rgb])).convert('RGBA')
                         if mask:ref.putalpha(Image.open(io.BytesIO(images[mask])).convert('L').resize(ref.size))

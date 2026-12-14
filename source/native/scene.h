@@ -29,6 +29,7 @@ void scene_refit(unsigned first_face,unsigned count);
 bool scene_toggle_crouch(Player *p);
 bool scene_ground(Point feet,Hit *hit);
 bool scene_floor_trace(Point from,float length,Hit *hit);
+unsigned scene_floor_patch(const Hit *floor,float radius,Point *vertices,unsigned capacity);
 bool scene_fell_outside(Point feet,Point last_ground);
 typedef struct {float x,z;} HorizontalVelocity;
 HorizontalVelocity scene_air_velocity(HorizontalVelocity takeoff,HorizontalVelocity input,float steering);

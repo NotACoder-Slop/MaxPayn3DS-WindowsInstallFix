@@ -47,11 +47,34 @@ static UiChoice pause_input(uint32_t key,int x,bool can_save){
     ui_save_slot=0;
     return menu_loop(true,can_save,NULL,NULL);
 }
+static void graphics_checks(void){
+    assert(menu_entries(GRAPHICS)==2 && menu_rows(GRAPHICS)==2);
+    UiSettings before=ui_settings;bool dirty=settings_dirty;
+    new_model=true;ui_settings.sky_textures=ui_settings.world_textures=0;
+    assert(menu_entries(GRAPHICS)==3 && menu_rows(GRAPHICS)==3);
+    ui_apply_graphics();
+    assert(graphics_mode==GRAPHICS_QUALITY && ui_texture_limit(true)==2048);
+    step=steps=0;
+    tap(230,172);tap(50,120);tap(270,180);
+    assert(menu_loop(false,false,NULL,NULL)==UI_EXIT && profile==GRAPHICS_MAXIMUM);
+    assert(graphics_mode==GRAPHICS_QUALITY);
+    settings_dirty=false;write_settings();assert(!profile_dirty);
+    profile=GRAPHICS_PERFORMANCE;read_profile();ui_apply_graphics();
+    assert(graphics_mode==GRAPHICS_MAXIMUM);
+    assert(change(GRAPHICS_PROFILE,1) && ui_texture_limit(true)==512);
+    assert(change(GRAPHICS_PROFILE,1) && ui_texture_limit(true)==2048);
+    ui_settings.sky_textures=3;assert(ui_texture_limit(true)==512);
+    ui_settings.world_textures=2;assert(ui_texture_limit(false)==256);
+    new_model=false;ui_apply_graphics();assert(graphics_mode==GRAPHICS_PERFORMANCE);
+    assert(remove(profile_path)==0);
+    ui_settings=before;settings_dirty=dirty;profile_dirty=false;
+}
 static void quicksave_checks(void){
     char scratch[48];
     snprintf(scratch,sizeof scratch,"quickslot-%ld",(long)getpid());
     assert(!mkdir(scratch,0700) && !chdir(scratch));
     assert(!mkdir("sdmc:",0700) && !mkdir("sdmc:/3ds",0700) && !mkdir("sdmc:/3ds/maxpayne",0700));
+    graphics_checks();
     for(int row=ROOT_QUICKSAVE;row<=ROOT_QUICKLOAD;row++){
         TouchRect r=entry_rect(ROOT,row,true);
         assert(text_width(root[row].name,14)<=r.w-18 && !entry_rect(ROOT,row,false).w);

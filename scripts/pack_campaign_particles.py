@@ -8,7 +8,7 @@ import mmap
 import re
 import struct
 from pathlib import Path
-from PIL import Image, ImageChops
+from PIL import Image
 from dade.maxpayne import ras
 from max_payne_sdk.max_type import parseType
 from native_texture import texture, _tile, RGBA4
@@ -51,10 +51,22 @@ def integrated_rate(layer, t):
     return (area+(key-whole)*(sum(rate[whole])+value)*.25)/(len(rate)-1)
 
 
+def tint_track(layer):
+    # Preserve the two original key grids. RGB and opacity rarely have
+    # the same number of samples, and either may change very quickly.
+    rgb, alpha = layer.curves[3], layer.curves[2]
+    if not 1 <= len(rgb) <= 16 or not 1 <= len(alpha) <= 32:
+        raise ValueError('Unsupported RPS tint track')
+    def encode(keys):
+        return bytes(max(0, min(255, round(v))) for key in keys for v in key)
+    return struct.pack('<BB48s32s', len(rgb), len(alpha), encode(rgb), encode(alpha))
+
+
 def pack(disc, output):
     # Port-authored atlas coordinates in the order of the RPS sprite references.
     layouts = json.loads(Path(__file__).with_name('particle_atlas_layout.json').read_text())
     slots={};atlases=[];open_pages={};definitions=[];shape_curves=[];groups=[];layers=[];variants=[];lifetimes=[];drag=[]
+    tracks, offsets, timeline = [], [0], []
     with (archive_root(disc)/'x_data.ras').open('rb') as file, mmap.mmap(file.fileno(),0,access=mmap.ACCESS_READ) as archive:
         entries = {e.path.lower():e for e in ras.read_directory(archive).entries}
         def read(path):
@@ -75,10 +87,11 @@ def pack(disc, output):
             coordinates = dict(zip(names, layouts[layout_key(key, names)], strict=True))
             groups.append(struct.pack('<4Hf',len(layers),len(components),cap,0,period))
             for number,layer in enumerate(components):
+                tracks.append(tint_track(layer))
                 first_variant=len(variants)
                 for sequence in layer.sequences:
                     frames=[]
-                    for i,(image,mask,w,h) in enumerate(selected_frames(sequence)):
+                    for image,mask,w,h in sequence:
                         page,x,y,flip=coordinates[image]
                         if page not in sheets:
                             sheets[page]=Image.open(io.BytesIO(read(prefix+str(page+1)+'.dds'))).convert('RGBA')
@@ -87,15 +100,10 @@ def pack(disc, output):
                         cell=source.crop((x*w,y*h,(x+1)*w,(y+1)*h))
                         if flip:cell=cell.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
                         if layer.additive:cell.putalpha(255)
-                        # Glass and thin splinters lose their silhouette when
-                        # the authored 32-pixel alpha mask is halved.
-                        hires=name.startswith('muzzle_') or (mask and image.startswith('debris\\') and min(w,h)>=32)
-                        cell_size=32 if hires else CELL
+                        # Neutral sprites can be shared across every tint and
+                        # age. Keep 32px sources on New, with a 16px mip on Old.
+                        cell_size=32 if min(w,h)>=32 else CELL
                         cell=cell.resize((cell_size,cell_size),Image.Resampling.LANCZOS)
-                        t=(i+.5)/4
-                        tint=[sample(layer.curves[3],t,c) for c in range(3)]+[sample(layer.curves[2],t)]
-                        color=tuple(max(0,min(255,round(v))) for v in tint)
-                        cell=ImageChops.multiply(cell,Image.new('RGBA',cell.size,color))
                         digest=hashlib.sha256(cell.tobytes()).digest()
                         if digest not in slots:
                             if cell_size not in open_pages or len(atlases[open_pages[cell_size]][1])==PER_PAGE:
@@ -106,7 +114,10 @@ def pack(disc, output):
                             slots[digest]=page*PER_PAGE+len(cells)
                             cells.append(cell)
                         frames.append(slots[digest])
-                    variants.append(frames)
+                    if not frames:raise ValueError('Empty particle sequence: '+name)
+                    timeline.extend(frames)
+                    offsets.append(len(timeline))
+                    variants.append(selected_frames(frames))
                 frames=variants[first_variant]
                 shape=[max(0,sample(layer.curves[0],i/15)) for i in range(16)]
                 peak=max(shape)
@@ -140,8 +151,7 @@ def pack(disc, output):
         for i,sprite in enumerate(cells):
             page.paste(sprite,((i%8)*size,(i//8)*size))
         if size==32:
-            # New uses the sharper sprite atlas. Old skips its 256 base and
-            # retains the original 16-pixel cells, with no extra resident cost.
+            # Every 2x2 filter footprint stays within its cell.
             low=page.resize((128,128),Image.Resampling.BOX)
             pages.append(struct.pack('<HHBBBB',256,256,RGBA4,1,1,0)+_tile(page,RGBA4)+_tile(low,RGBA4))
         else:pages.append(texture(page,lightmap=True))
@@ -150,6 +160,9 @@ def pack(disc, output):
     data+=b''.join(struct.pack('<4H',*v) for v in variants)
     data+=b'ELT1'+b''.join(lifetimes)
     data+=b'DRG1'+b''.join(drag)
+    if len(timeline)>65535:raise ValueError('Particle frame index overflow')
+    data+=struct.pack('<4sI',b'FXA1',len(timeline))+b''.join(tracks)
+    data+=struct.pack(f'<{len(offsets)}H',*offsets)+struct.pack(f'<{len(timeline)}H',*timeline)
     tmp=output.with_suffix('.partial');tmp.write_bytes(data);tmp.replace(output)
     print(f'{len(definitions)} particle definitions, {len(layers)} emitters, {len(variants)} sprite sequences, {len(slots)} distinct sprites on {len(pages)} pages')
 

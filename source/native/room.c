@@ -37,6 +37,20 @@ static Vertex *vertices;
 static Triangle *triangles,*variants;
 static unsigned active_count,shown;
 static C3D_RenderTarget *target,*right_target;
+static bool double_lines;
+static unsigned transfer_flags(const C3D_RenderTarget *src,bool dim){
+    return GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8)|
+           GX_TRANSFER_OUT_FORMAT(dim?GX_TRANSFER_FMT_RGB565:GX_TRANSFER_FMT_RGB8)|
+           GX_TRANSFER_SCALING(src->frameBuf.width==480?GX_TRANSFER_SCALE_X:GX_TRANSFER_SCALE_NO);
+}
+static void select_samples(bool stereo){
+    // Both eyes use 240 lines. Reuse the larger allocation when the slider
+    // moves, changing pitch only after FrameBegin has drained the last frame.
+    unsigned width=double_lines && !stereo?480:240;
+    if(target->frameBuf.width==width)return;
+    C3D_FrameBufAttrib(&target->frameBuf,width,400,false);
+    target->transferFlags=transfer_flags(target,false);
+}
 static bool old_model,stereo_active,stereo_failed,pause_overlay;
 void room_pause_overlay(bool active){pause_overlay=active;}
 static DVLB_s *dvlb;
@@ -51,6 +65,66 @@ static C3D_AttrInfo world_attr,actor_attr,skin_attr,effect_attr;
 static C3D_BufInfo world_binding,clear_binding;
 static void *clear_vertices;
 static C3D_TexEnv world_env;
+
+enum { SHADOW_ACTORS=7, SHADOW_VERTICES=72 };
+typedef struct {Point pos;float uv[2];uint8_t color[4];} ShadowVertex;
+static struct {
+    C3D_Tex falloff;
+    C3D_BufInfo binding;
+    ShadowVertex *vertices;
+    unsigned first[SHADOW_ACTORS],count[SHADOW_ACTORS],used;
+} shadows;
+
+static void shadows_open(void){
+    if(!C3D_TexInit(&shadows.falloff,32,32,GPU_A8))return;
+    shadows.vertices=linearAlloc(SHADOW_ACTORS*SHADOW_VERTICES*sizeof(ShadowVertex));
+    BufInfo_Init(&shadows.binding);
+    if(!shadows.vertices || BufInfo_Add(&shadows.binding,shadows.vertices,sizeof(ShadowVertex),3,0x210)<0){
+        if(shadows.vertices)linearFree(shadows.vertices);
+        shadows.vertices=NULL;C3D_TexDelete(&shadows.falloff);return;
+    }
+    // PICA stores the radial mask in 8x8 Morton tiles.
+    uint8_t *pixels=shadows.falloff.data;
+    for(unsigned y=0;y<32;y++)for(unsigned x=0;x<32;x++){
+        unsigned tile=(y/8*4+x/8)*64;
+        unsigned offset=(x&1)+2*(y&1)+2*(x&2)+4*(y&2)+4*(x&4)+8*(y&4);
+        float u=(x-15.5f)/15.5f,v=(y-15.5f)/15.5f;
+        float edge=fmaxf(0,1-u*u-v*v);
+        pixels[tile+offset]=(uint8_t)(255*edge*edge);
+    }
+    C3D_TexSetFilter(&shadows.falloff,GPU_LINEAR,GPU_LINEAR);
+    C3D_TexSetWrap(&shadows.falloff,GPU_CLAMP_TO_EDGE,GPU_CLAMP_TO_EDGE);
+    C3D_TexFlush(&shadows.falloff);
+}
+static void prepare_shadows(unsigned visible,const Camera *camera){
+    if(!shadows.vertices)return;
+    shadows.used=0;
+    memset(shadows.count,0,sizeof shadows.count);
+    // local_cast orders NPCs by distance. Share one clipped mesh across eyes.
+    for(unsigned slot=0;slot<SHADOW_ACTORS;slot++){
+        if(!(visible&(1u<<slot)) || !campaign_actor_grounded_room(slot))continue;
+        Point feet=campaign_actor_feet(slot);
+        float x=feet.x-camera->eye.x,z=feet.z-camera->eye.z;
+        float distance_fade=fminf(1,(144-x*x-z*z)/80);
+        if(distance_fade<=0)continue;
+        Point above=feet;above.y+=.12f;
+        Hit floor;
+        if(!scene_floor_trace(above,.67f,&floor))continue;
+        float lift=fmaxf(0,feet.y-floor.point.y);
+        float radius=.43f+lift*.18f;
+        unsigned alpha=(unsigned)(88*distance_fade*fmaxf(0,1-lift/.55f));
+        if(alpha<5)continue;
+        Point patch[SHADOW_VERTICES];
+        unsigned n=scene_floor_patch(&floor,radius,patch,SHADOW_VERTICES);
+        shadows.first[slot]=shadows.used;shadows.count[slot]=n;
+        for(unsigned j=0;j<n;j++){
+            Point p=patch[j];p.y+=.003f;
+            shadows.vertices[shadows.used++]=(ShadowVertex){p,
+                {.5f+(p.x-feet.x)/(2*radius),.5f+(p.z-feet.z)/(2*radius)},{0,0,0,alpha}};
+        }
+    }
+    if(shadows.used)GSPGPU_FlushDataCache(shadows.vertices,shadows.used*sizeof(ShadowVertex));
+}
 
 const RoomHeader *room_header(void) { return &header; }
 
@@ -184,8 +258,7 @@ bool room_switch(RoomId id,bool doors_open,bool gate) {
     if (!ok || !room_geometry(doors_open,gate) || (id==STREET && !nav_open())) return false;
     BufInfo_Init(&world_binding);
     if (BufInfo_Add(&world_binding,vertices,sizeof(Vertex),3,0x210)<0) return false;
-    if (target) C3D_RenderTargetSetOutput(target,GFX_TOP,GFX_LEFT,
-        GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8)|GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8));
+    if (target) C3D_RenderTargetSetOutput(target,GFX_TOP,GFX_LEFT,transfer_flags(target,false));
     if(!old_model)campaign_training_light(id);
     ui_loading_progress(100);
     return true;
@@ -199,6 +272,7 @@ static bool renderer_open(RoomId first,const char *stage,Player *player,bool you
     near_clip=skyline?.32f:.08f;far_clip=skyline?2400.f:135.f;
     bool enhanced=false;
     APT_CheckNew3DS(&enhanced);old_model=!enhanced;
+    ui_apply_graphics();
     // Three portal rooms, sorted particles and two eyes can exceed the SDK's
     // small default command list (the Street van encounter hit that limit).
     initialized=C3D_Init(4*C3D_DEFAULT_CMDBUF_SIZE);
@@ -208,10 +282,12 @@ static bool renderer_open(RoomId first,const char *stage,Player *player,bool you
     if (stage) {
         if (!campaign_open(stage,!old_model) || !campaign_enter(campaign_start(player))) goto fail;
     } else if (!room_switch(first,false,false)) goto fail;
-    target=C3D_RenderTargetCreate(240,400,GPU_RB_RGBA8,GPU_RB_DEPTH24_STENCIL8);
+    if(graphics_mode==GRAPHICS_MAXIMUM)
+        target=C3D_RenderTargetCreate(480,400,GPU_RB_RGBA8,GPU_RB_DEPTH24_STENCIL8);
+    double_lines=target!=NULL;
+    if(!target)target=C3D_RenderTargetCreate(240,400,GPU_RB_RGBA8,GPU_RB_DEPTH24_STENCIL8);
     if (!target) goto fail;
-    const unsigned flags=GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8)|GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8);
-    C3D_RenderTargetSetOutput(target,GFX_TOP,GFX_LEFT,flags);
+    C3D_RenderTargetSetOutput(target,GFX_TOP,GFX_LEFT,transfer_flags(target,false));
     dvlb=DVLB_ParseFile((u32 *)room_shader,sizeof room_shader);
     if (!dvlb) goto fail;
     shaderProgramInit(&program);
@@ -220,6 +296,7 @@ static bool renderer_open(RoomId first,const char *stage,Player *player,bool you
     C3D_BindProgram(&program);
     projection_location=shaderInstanceGetUniformLocation(program.vertexShader,"projection");
     if (!actor_load(young,!old_model) || !effects_open()) goto fail;
+    if(stage && graphics_mode!=GRAPHICS_PERFORMANCE)shadows_open();
     AttrInfo_Init(&actor_attr);
     AttrInfo_AddLoader(&actor_attr,0,GPU_FLOAT,3);
     AttrInfo_AddLoader(&actor_attr,1,GPU_FLOAT,2);
@@ -275,6 +352,9 @@ void room_close(void) {
     // Detaching the target drains queued draws before their inputs are freed.
     if (right_target) C3D_RenderTargetDelete(right_target);
     if (target) C3D_RenderTargetDelete(target);
+    if(shadows.vertices){
+        C3D_TexDelete(&shadows.falloff);linearFree(shadows.vertices);shadows.vertices=NULL;
+    }
     if (clear_vertices) linearFree(clear_vertices);
     clear_vertices=NULL;
     right_target=NULL;stereo_active=stereo_failed=false;gfxSet3D(false);
@@ -462,6 +542,12 @@ static void draw_eye(C3D_RenderTarget *screen,const C3D_Mtx *projection_eye,cons
                 }
                 body_view=campaign_body_view(portal,campaign_actor_feet(i),body->crouched);
                 if(!campaign_visible_transform(body_view)){portal=i?255:campaign_next_view(portal);continue;}
+                if(shadows.vertices && i<SHADOW_ACTORS && shadows.count[i] && portal==body_view){
+                    C3D_Mtx floor_view;
+                    Mtx_Multiply(&floor_view,&combined,campaign_visible_transform(portal));
+                    alpha_submit(ALPHA_CONTACT,&floor_view,portal,&shadows.binding,
+                        shadows.first[i],shadows.count[i],&shadows.falloff,NULL,0);
+                }
                 campaign_stencil(body_view);
                 C3D_TexEnvColor(C3D_GetTexEnv(0),campaign_actor_light(i));
             }
@@ -515,7 +601,8 @@ static void draw_eye(C3D_RenderTarget *screen,const C3D_Mtx *projection_eye,cons
     unsigned bars=mission?0:presentation_bar_pixels();
     if(bars){
         // The LCD's vertical axis is the render target's X axis.
-        C3D_SetScissor(GPU_SCISSOR_INVERT,bars,0,240-bars,400);
+        unsigned samples=screen->frameBuf.width/240;
+        C3D_SetScissor(GPU_SCISSOR_INVERT,bars*samples,0,(240-bars)*samples,400);
         effects_overlay(projection_location,0x000000ff);
         C3D_SetScissor(GPU_SCISSOR_DISABLE,0,0,0,0);
     }
@@ -531,8 +618,10 @@ void room_pause_image(bool dim){
     for(unsigned eye=0;eye<(stereo_active?2u:1u);eye++){
         C3D_RenderTarget *src=eye?right_target:target;
         uint16_t *fb=(uint16_t*)gfxGetFramebuffer(GFX_TOP,eye?GFX_RIGHT:GFX_LEFT,NULL,NULL);
-        C3D_SyncDisplayTransfer(src->frameBuf.colorBuf,GX_BUFFER_DIM(240,400),(u32*)fb,GX_BUFFER_DIM(240,400),
-            GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8)|GX_TRANSFER_OUT_FORMAT(dim?GX_TRANSFER_FMT_RGB565:GX_TRANSFER_FMT_RGB8));
+        // GX applies scaling after interpreting both dimensions (as in
+        // C3D_FrameBufTransfer), including for the RGB565 pause snapshot.
+        u32 dimensions=GX_BUFFER_DIM(src->frameBuf.width,400);
+        C3D_SyncDisplayTransfer(src->frameBuf.colorBuf,dimensions,(u32*)fb,dimensions,transfer_flags(src,dim));
         if(dim){
             GSPGPU_InvalidateDataCache(fb,400*240*2);ui_pause_image(fb);GSPGPU_FlushDataCache(fb,400*240*2);
         }
@@ -580,6 +669,7 @@ static void render_frame(const Player *p,const Animation *anim,const Camera *cam
         else stereo_failed=true;
     }
     stereo_active=right_target && slider>0;
+    select_samples(stereo_active);
     gfxSet3D(stereo_active);
     unsigned visible=0;
     unsigned instances=1+count;
@@ -599,7 +689,7 @@ static void render_frame(const Player *p,const Animation *anim,const Camera *cam
     }
     draw_timing.skin=svcGetSystemTick()-section;section=svcGetSystemTick();
     async_log_watch("effects");
-    if(!mission){campaign_prepare_weapon_effects(visible,count);particles_prepare(camera);}
+    if(!mission){prepare_shadows(visible,camera);campaign_prepare_weapon_effects(visible,count);particles_prepare(camera);}
     effects_prepare(fx,camera,zoom,!mission && director.controls && director.can_use);
     draw_timing.effects=svcGetSystemTick()-section;section=svcGetSystemTick();
     async_log_watch("draw-commands");
@@ -675,6 +765,7 @@ void room_animation_gallery(void){
         C3D_Mtx view;Mtx_LookAt(&view,FVec3_New(c.x+2.9f*sinf(yaw),c.y+.13f,c.z+2.9f*cosf(yaw)),
                                   FVec3_New(c.x,c.y,c.z),FVec3_New(0,1,0),true);
         float slider=osGet3DSliderState();bool stereo=slider>0 && right_target;gfxSet3D(stereo);
+        select_samples(stereo);
         for(unsigned eye=0;eye<=(unsigned)stereo;eye++){
             C3D_RenderTarget *out=eye?right_target:target;
             world_depth=(WorldDepth){0};clear_eye(out,0xff302b28,false);

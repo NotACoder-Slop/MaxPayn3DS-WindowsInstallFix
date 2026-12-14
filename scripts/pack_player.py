@@ -125,7 +125,11 @@ def pack_player(read, encode_texture, dest, enemy=False, young=False, skin_model
                     bitmap=read(texture_dir+name)
                 image = Image.open(BytesIO(bitmap))
                 clothing = part == 0 and mat.casefold() in {'pants', 'upperbody', 'jacket'}
-                textures.append(encode_texture(image, max_size=512) if clothing else encode_texture(image))
+                # Lenses and visors have up to 237 distinct opacity values.
+                # Keep their gradients without doubling large clothing textures.
+                smooth = (not part and max(image.size) <= 128 and 'A' in image.getbands()
+                          and image.getchannel('A').getcolors(16) is None)
+                textures.append(encode_texture(image, max_size=512 if clothing else 128, full_color=smooth))
                 parts.append(part)
             transforms = {}
             for mesh, src in zip(model.meshes, geom.meshes, strict=True):

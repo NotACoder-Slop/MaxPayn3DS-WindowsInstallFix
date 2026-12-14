@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2 — 2026-12-14
+
+- Add **Performance**, **Quality** (default) and **Maximum** under **Options → Graphics** on New 3DS. Performance retains the previous graphics settings. Old 3DS keeps its existing rendering budget.
+- In Quality and Maximum, load more 512-pixel environment textures and panoramic skies up to 2048 pixels wide when the disc and available memory allow. Sharpen texture filtering, soften character lighting and add contact shadows for nearby characters. If a detailed sky cannot fit, keep the complete lower-resolution sky.
+- In Maximum, render twice the vertical resolution in 2D and downsample to the top screen. Raising the 3D slider switches to native stereo. Lowering it restores supersampling.
+- Reveal graphic novel panels in time with narration on both models. Press **A** or tap **Show Full Page** to reveal the rest of the page without cutting off the voice track.
+- Improve transitions at the end of scripted animations. Restore intermediate particle frames and changes in color and opacity, correct the Commando flash, and smooth transparency on lenses and visors.
+- Remember a reload press while the current action finishes. Changing the equipped weapon clears the pending request.
+- Rebuild from your Xbox image to include the new textures, particle sequences and panel timings. Existing saves and settings remain compatible.
+
 ## 0.3.1 — 2026-12-14
 
 - Show the chapter and room from the intact save copy that the game will load. Continue and Quickload are disabled when neither copy of the corresponding slot passes verification.

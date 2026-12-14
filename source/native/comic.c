@@ -1,17 +1,18 @@
 #include "campaign_file.h"
 #include "comic.h"
+#include "comic_panels.h"
 #include "ui.h"
 #include "audio_bank.h"
 #include <3ds.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { CHANNEL=3, BUFFERS=3, SAMPLES=2048, PAGE_WIDTH=400, PAGE_HEIGHT=240 };
+enum { CHANNEL=3, BUFFERS=3, SAMPLES=2048, RATE=22050, PAGE_BYTES=2*PAGE_WIDTH*PAGE_HEIGHT };
 typedef struct {
     FILE *file;
     int16_t *pcm;
     ndspWaveBuf wave[BUFFERS];
-    unsigned next;
+    unsigned next,queued,start[BUFFERS];
 } Narration;
 
 static void fill_audio(Narration *voice) {
@@ -24,9 +25,38 @@ static void fill_audio(Narration *voice) {
         if (!count) break;
         DSP_FlushDataCache(samples,count*sizeof(*samples));
         *wave=(ndspWaveBuf){.data_pcm16=samples,.nsamples=count};
+        voice->start[i]=voice->queued;
+        voice->queued+=count;
         ndspChnWaveBufAdd(CHANNEL,wave);
         voice->next=(i+1)%BUFFERS;
     }
+}
+
+static unsigned page_time(const Narration *voice,u64 begin,unsigned previous){
+    if(voice->file && voice->queued){
+        unsigned played=voice->queued;
+        unsigned sequence=ndspChnGetWaveBufSeq(CHANNEL);
+        for(unsigned i=0;i<BUFFERS;i++){
+            const ndspWaveBuf *wave=voice->wave+i;
+            unsigned status=wave->status;
+            if(status!=NDSP_WBUF_PLAYING && status!=NDSP_WBUF_QUEUED)continue;
+            unsigned at=voice->start[i];
+            if(status==NDSP_WBUF_PLAYING && wave->sequence_id==sequence){
+                unsigned pos=ndspChnGetSamplePos(CHANNEL);
+                if(pos<=wave->nsamples && sequence==ndspChnGetWaveBufSeq(CHANNEL))at+=pos;
+            }
+            if(at<played)played=at;
+        }
+        // A refill can briefly leave only queued buffers. Do not jump ahead
+        // of the dialogue on slow SD reads or immediately after a zoom.
+        if(played<voice->queued || (!feof(voice->file) && !ferror(voice->file))){
+            unsigned ms=(u64)played*1000/RATE;
+            return ms>previous?ms:previous;
+        }
+    }
+    // Title cards have no narration. Keep them playable without a DSP too.
+    unsigned ms=(svcGetSystemTick()-begin)*1000/SYSCLOCK_ARM11;
+    return ms>previous?ms:previous;
 }
 
 static bool show_page(FILE *file) {
@@ -58,7 +88,7 @@ static bool read_pages(unsigned first,unsigned last,const char *const *names,FIL
         voice.pcm=linearAlloc(BUFFERS*SAMPLES*sizeof(*voice.pcm));
         ndspChnReset(CHANNEL);
         ndspChnSetFormat(CHANNEL,NDSP_FORMAT_MONO_PCM16);
-        ndspChnSetRate(CHANNEL,22050);
+        ndspChnSetRate(CHANNEL,RATE);
         float gain=.85f*ui_settings.volume/4.f,mix[12]={gain,gain};
         ndspChnSetMix(CHANNEL,mix);
     }
@@ -75,6 +105,23 @@ static bool read_pages(unsigned first,unsigned last,const char *const *names,FIL
         ok=image && show_page(image);
         if (image) fclose(image);
         if (!ok) break;
+        char layout[96];
+        if(names)snprintf(layout,sizeof layout,"pages/%s.pan",names[page]);
+        else snprintf(layout,sizeof layout,"pages/p1l0a_%03u.pan",page);
+        ComicPage panels={0};
+        FILE *timeline=campaign_file(layout);
+        uint16_t *base=NULL;
+        if(timeline){
+            if(comic_read_panels(timeline,&panels)){
+                base=malloc(PAGE_BYTES);
+                if(base)memcpy(base,gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL),PAGE_BYTES);
+            }
+            fclose(timeline);
+        }
+        // A missing legacy timeline or low memory falls back to the full page.
+        if(!base)panels.count=0;
+        bool dirty=true,opening=true;
+        bool revealing=comic_advance(&panels,0,&dirty);
         FILE *zoom=names?page_asset("pages-zoom",names[page]):NULL;
         uint16_t *pixels=NULL;
         int x=0,y=0;
@@ -82,16 +129,33 @@ static bool read_pages(unsigned first,unsigned last,const char *const *names,FIL
         if (voice.pcm) {
             strcpy(strrchr(path,'.'),".pcm");
             voice.file=names?bank_voice_file(path):fopen(path,"rb");
-            voice.next=0;
+            voice.next=voice.queued=0;
             for (unsigned i=0;i<BUFFERS;i++) voice.wave[i]=(ndspWaveBuf){0};
             fill_audio(&voice);
         }
-        ui_comic(page==last,first==last,view);
-        gfxFlushBuffers();gfxScreenSwapBuffers(GFX_TOP,false);gspWaitForVBlank();
-        if (journal) {fprintf(journal,"COMIC page=%u voice=%u\n",page,voice.file!=NULL);fflush(journal);}
+        u64 begin=svcGetSystemTick();
+        unsigned ms=0;
+        ui_comic(page==last,first==last,view,revealing);
+        if (journal) {fprintf(journal,"COMIC page=%u voice=%u panels=%u\n",page,voice.file!=NULL,panels.count);fflush(journal);}
         while (ok) {
             if (!aptMainLoop()) {closed=true;break;}
             fill_audio(&voice);bank_tick();
+            if(dirty){
+                bool enlarged=view==COMIC_ZOOM;
+                uint16_t *screen=(uint16_t *)gfxGetFramebuffer(GFX_TOP,GFX_LEFT,NULL,NULL);
+                if(enlarged)show_zoom(pixels,x,y);
+                else if(base)memcpy(screen,base,PAGE_BYTES);
+                else if(!opening){
+                    FILE *original=page_asset("pages",names[page]);
+                    ok=original && show_page(original);
+                    if(original)fclose(original);
+                    if(!ok)break;
+                }
+                if(revealing)comic_shade(screen,&panels,enlarged?2:1,enlarged?x:0,enlarged?y:0);
+                gfxFlushBuffers();gfxScreenSwapBuffers(GFX_TOP,false);
+                dirty=opening=false;
+            }
+            gspWaitForVBlank();
             hidScanInput();
             u32 down=hidKeysDown();
             if(down&KEY_TOUCH) {
@@ -100,6 +164,9 @@ static bool read_pages(unsigned first,unsigned last,const char *const *names,FIL
                 if(tap.px>=10 && tap.px<310 && tap.py>=180 && tap.py<220) down|=KEY_B;
                 if(zoom && tap.py>=223)down|=KEY_X;
             }
+            if(down&KEY_B){closed=true;break;}
+            bool was_revealing=revealing;
+            ComicView previous=view;
             if(zoom && (down&KEY_X)){
                 if(!pixels){
                     const size_t count=4*PAGE_WIDTH*PAGE_HEIGHT;
@@ -109,34 +176,30 @@ static bool read_pages(unsigned first,unsigned last,const char *const *names,FIL
                         fclose(zoom);zoom=NULL;
                     }
                 }
-                if(view==COMIC_ZOOM){
-                    FILE *base=page_asset("pages",names[page]);
-                    ok=base && show_page(base);
-                    if(base)fclose(base);
-                    view=COMIC_ZOOM_AVAILABLE;
-                }else if(pixels){
-                    show_zoom(pixels,x,y);
-                    view=COMIC_ZOOM;
-                }else{
-                    view=COMIC_PAGE;
-                }
-                if(!ok)break;
-                ui_comic(page==last,first==last,view);
-                if(pixels){gfxFlushBuffers();gfxScreenSwapBuffers(GFX_TOP,false);}
+                if(view==COMIC_ZOOM)view=COMIC_ZOOM_AVAILABLE;
+                else view=pixels?COMIC_ZOOM:COMIC_PAGE;
+                if(pixels)dirty=true;
                 down&=~KEY_A;
             }else if(view==COMIC_ZOOM){
                 u32 held=hidKeysHeld();
                 int nx=pan(x,6*(!!(held&KEY_DRIGHT)-!!(held&KEY_DLEFT)),PAGE_WIDTH);
                 int ny=pan(y,6*(!!(held&KEY_DDOWN)-!!(held&KEY_DUP)),PAGE_HEIGHT);
                 if(nx!=x || ny!=y){
-                    x=nx;y=ny;show_zoom(pixels,x,y);
-                    gfxFlushBuffers();gfxScreenSwapBuffers(GFX_TOP,false);
+                    x=nx;y=ny;dirty=true;
                 }
             }
-            if (down&(KEY_A|KEY_B)) {closed=(down&KEY_B)!=0;break;}
-            gspWaitForVBlank();
+            if(down&KEY_A){
+                if(!revealing)break;
+                revealing=false;dirty=true;
+            }else if(revealing){
+                ms=page_time(&voice,begin,ms);
+                revealing=comic_advance(&panels,ms,&dirty);
+            }
+            if(previous!=view || was_revealing!=revealing)
+                ui_comic(page==last,first==last,view,revealing);
         }
         if (zoom) fclose(zoom);
+        free(base);
         free(pixels);
         if (audio) ndspChnWaveBufClear(CHANNEL);
         if (voice.file) {fclose(voice.file);voice.file=NULL;}

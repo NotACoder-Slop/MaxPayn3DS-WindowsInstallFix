@@ -87,6 +87,7 @@ static struct {
     uint32_t *offset;
     C3D_Tex *textures;
     bool *loaded;
+    uint32_t optional[32],detail_sky;
     Mesh sky;unsigned blend_view;uint32_t beacon_color;
     StageRoom *rooms;
     uint8_t blast_passable[(CAMPAIGN_PROPS+7)/8];
@@ -138,7 +139,8 @@ void campaign_close(void) {
     if(world.joined)linearFree(world.joined);
     if(world.joined_masks)linearFree(world.joined_masks);
     if(world.joined_blocks)linearFree(world.joined_blocks);
-    if(world.loaded)for(unsigned i=0;i<world.h.textures;i++)if(world.loaded[i])C3D_TexDelete(world.textures+i);
+    if(world.loaded)for(unsigned i=0;i<world.h.textures;i++)if(world.loaded[i])native_world_texture_delete(world.textures+i);
+    native_detail_release();
     free(world.textures);free(world.loaded);free(world.offset);
     fclose(world.file);memset(&world,0,sizeof world);
 }
@@ -683,6 +685,25 @@ int campaign_contact(Point point,float radius) {
     for(unsigned i=0;i<world.info.solids;i++) if(in_solid(world.solids+i,point,radius)) return world.solids[i].prop;
     return -1;
 }
+static bool optional_texture(unsigned id){
+    return (world.optional[id/32]&(1u<<(id%32)))!=0;
+}
+static bool read_detail_index(void){
+    long pos=ftell(world.file);
+    if(pos==(long)world.offset[1])return true; // legacy MPC1
+    char tag[4];uint32_t count;
+    if(!read_data(tag,4,1) || memcmp(tag,"HQ01",4) ||
+       !read_data(&count,4,1) || count>world.h.textures)return false;
+    for(unsigned i=0;i<count;i++){
+        uint16_t id;
+        if(!read_data(&id,2,1) || id<2 || id>=world.h.textures || optional_texture(id))return false;
+        world.optional[id/32]|=1u<<(id%32);
+    }
+    pos=ftell(world.file);
+    if(pos<0 || pos+4>(long)world.offset[1])return false;
+    world.detail_sky=pos;
+    return true;
+}
 static bool load_textures(const Mesh *m,unsigned base_limit,unsigned world_limit) {
     for(unsigned i=0;i<m->count;i++) {
         unsigned ids[]={m->batches[i].base&TEXTURE_INDEX,m->batches[i].light&TEXTURE_INDEX};
@@ -691,12 +712,87 @@ static bool load_textures(const Mesh *m,unsigned base_limit,unsigned world_limit
             if(world.loaded[id]) continue;
             unsigned index=1+world.h.rooms+id;
             unsigned limit=j?world_limit:base_limit;
+            if(limit>256 && optional_texture(id))limit=256;
             if(!seek_to(index) || !native_texture_read_limit(world.file,&world.textures[id],limit))return false;
+            if(!j && m!=&world.sky && graphics_mode!=GRAPHICS_PERFORMANCE && world.textures[id].fmt==GPU_RGB565)
+                C3D_TexSetLodBias(world.textures+id,-.25f);
             world.loaded[id]=true;
             if(ftell(world.file)!=(long)world.offset[index+1]) return false;
         }
     }
     return true;
+}
+static bool upgrade_texture(unsigned id){
+    unsigned index=1+world.h.rooms+id;
+    C3D_Tex next;
+    if(!seek_to(index) || !native_texture_upgrade(world.file,&next,world.offset[index+1]-world.offset[index]))return false;
+    if(ftell(world.file)!=(long)world.offset[index+1]){
+        native_world_texture_delete(&next);return false;
+    }
+    if(world.loaded[id])native_world_texture_delete(world.textures+id);
+    world.textures[id]=next;world.loaded[id]=true;
+    return true;
+}
+static void upgrade_sky(void){
+    Mesh detail={0};
+    uint32_t count;
+    if(world.detail_sky && !fseek(world.file,world.detail_sky,SEEK_SET) &&
+       read_data(&count,4,1) && count && count<=16 &&
+       read_mesh(&detail,count,UINT32_MAX) && ftell(world.file)==(long)world.offset[1]){
+        // Install all of a panorama or none of it. A failed strip allocation
+        // must never leave a hole in the lower-resolution sphere.
+        unsigned added[16],n=0;
+        bool ok=true;
+        for(unsigned i=0;i<count && ok;i++){
+            Batch b=detail.batches[i];
+            if(b.light!=1 || b.base>=world.h.textures || b.prop!=-1){ok=false;break;}
+            if(world.loaded[b.base])continue;
+            if(upgrade_texture(b.base))added[n++]=b.base;
+            else ok=false;
+        }
+        if(ok){
+            for(unsigned i=0;i<world.sky.count;i++){
+                unsigned id=world.sky.batches[i].base&TEXTURE_INDEX;
+                bool reused=false;
+                for(unsigned j=0;j<count;j++)reused|=detail.batches[j].base==id;
+                if(!reused && world.loaded[id]){
+                    native_world_texture_delete(world.textures+id);world.loaded[id]=false;
+                }
+            }
+            free_mesh(&world.sky);world.sky=detail;detail=(Mesh){0};
+        }else while(n){
+            unsigned id=added[--n];native_world_texture_delete(world.textures+id);world.loaded[id]=false;
+        }
+    }
+    free_mesh(&detail);
+    for(unsigned i=0;i<world.sky.count;i++){
+        unsigned id=world.sky.batches[i].base&TEXTURE_INDEX;
+        if(world.textures[id].width<1024)upgrade_texture(id);
+    }
+}
+unsigned campaign_upgrade_graphics(void){
+    if(!world.file || graphics_mode==GRAPHICS_PERFORMANCE)return 0;
+    bool panorama=ui_texture_limit(true)>1024 && world.sky.count;
+    unsigned materials=ui_texture_limit(false);
+    size_t bytes=0;
+    for(unsigned id=2;id<world.h.textures;id++){
+        // The base sphere uses consecutive IDs after white and neutral.
+        // The extra strips are the only unreferenced textures on those maps.
+        if((materials>256 && optional_texture(id)) ||
+           (panorama && (id<2+world.sky.count || !world.loaded[id]))){
+            unsigned index=1+world.h.rooms+id;
+            bytes+=world.offset[index+1]-world.offset[index]+127;
+        }
+    }
+    native_detail_reserve(bytes);
+    if(panorama)upgrade_sky();
+    unsigned promoted=0;
+    if(materials>256)for(unsigned id=2;id<world.h.textures;id++){
+        if(!optional_texture(id) || !world.loaded[id] || !upgrade_texture(id))continue;
+        if(world.textures[id].fmt==GPU_RGB565)C3D_TexSetLodBias(world.textures+id,-.25f);
+        promoted++;
+    }
+    return promoted;
 }
 static void matrix(C3D_Mtx *out,const float *m);
 static void extend_box(RayBounds *box,Point p){
@@ -705,7 +801,9 @@ static void extend_box(RayBounds *box,Point p){
 }
 static bool prepare_stage(void) {
     unsigned sky_batches,world_limit=ui_texture_limit(false);
-    if(!seek_to(0) || !read_data(&sky_batches,4,1) || !read_mesh(&world.sky,sky_batches,UINT32_MAX) || !load_textures(&world.sky,ui_texture_limit(true),world_limit))return false;
+    unsigned sky_limit=ui_texture_limit(true);
+    if(!seek_to(0) || !read_data(&sky_batches,4,1) || !read_mesh(&world.sky,sky_batches,UINT32_MAX) ||
+       !read_detail_index() || !load_textures(&world.sky,sky_limit>1024?512:sky_limit,world_limit))return false;
     world.rooms=calloc(world.h.rooms,sizeof(StageRoom));if(!world.rooms)return false;
     for(unsigned id=0;id<world.h.rooms;id++){
         ui_loading_progress(5+65*id/world.h.rooms);

@@ -55,4 +55,13 @@ static inline int particle_emission_count(const ParticleLayer *layer,float begin
     return (int)floorf(particle_integral(layer,end,period)*scale+phase)-
            (int)floorf(particle_integral(layer,begin,period)*scale+phase);
 }
+
+// Invert the cumulative emission curve. A whole burst can fit into one
+// frame. Each emitted sprite must still sample its own drift and size.
+static inline float particle_birth_key(const ParticleLayer *layer,float target){
+    unsigned i=0;
+    while(i<6 && layer->keys[i+1].emitted<=target)i++;
+    float base=layer->keys[i].emitted,range=layer->keys[i+1].emitted-base;
+    return i+(range>0?fminf(1,fmaxf(0,(target-base)/range)):0);
+}
 #endif

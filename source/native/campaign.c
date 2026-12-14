@@ -967,7 +967,9 @@ static void motion_timeline(MotionStyle *s,const Animation *a,unsigned gait,unsi
     float delta[2]={gait_dt,gait_dt};
     if(action && upper==action && t->source[0]==upper && supplied[0]>=t->input[0])delta[0]=supplied[0]-t->input[0];
     bool initialized=t->active,separated=t->source[0]!=t->source[1];
-    // The lower channel is updated first, so mode 5 can follow its new phase.
+    // Follow the requested lower clip before either layer takes this tick.
+    // Copying its advanced time makes the torso lead by a frame after an action.
+    AnimationTimeline lower_entry=t->layer[1];
     for(int layer=1;layer>=0;layer--){
         unsigned clip=requested[layer];if(!clip)continue;
         AnimationSource source={clip,pose_bank_duration(clip),pose_bank_loops(clip)?pose_bank_loop_start(clip):pose_bank_duration(clip)};
@@ -977,6 +979,7 @@ static void motion_timeline(MotionStyle *s,const Animation *a,unsigned gait,unsi
             ((a->scripted && !pose_bank_loops(clip)) || (layer==0 && action==clip));
         if(!initialized || !clock->clip){
             clock->weight=1;animation_set(clock,source,fmaxf(0,supplied[layer]));clock->generation++;
+            if(layer)lower_entry=*clock;
             t->sample[layer]=animation_evaluation(clock);
         }else{
             bool change=clock->clip!=clip || restart;
@@ -987,20 +990,16 @@ static void motion_timeline(MotionStyle *s,const Animation *a,unsigned gait,unsi
                 // A scripted pose can return mid-clip after a walk. Its frame
                 // messages have already advanced on the director's clock.
                 float start=(a->scripted || restart)?fmaxf(0,supplied[layer]):0;
-                animation_request(clock,source,mode,start,pose_transition_rule(clip)->seconds,t->layer+1);
+                animation_request(clock,source,mode,start,pose_transition_rule(clip)->seconds,&lower_entry);
                 if(layer==1 && (mode==2 || mode==3)){
                     s->cursor[0].clip=secondary?s->shoot_dive[0]:gait;
                     s->cursor[0].time=clock->current.time;
                 }
             }
             float step=change && (a->scripted || (!layer && action==upper))?0:delta[layer];
-            if(a->scripted && !change){
-                // Also catch up a visual clock restored from an older checkpoint.
-                step=supplied[layer]-clock->current.time;
-                if(step<0 && pose_bank_loops(clip))step+=pose_bank_duration(clip)-pose_bank_loop_start(clip);
-                step=fmaxf(0,step);
-            }
-            t->sample[layer]=animation_step(clock,step);
+            if(layer)lower_entry=*clock;
+            t->sample[layer]=a->scripted && !change?
+                animation_script_step(clock,supplied[layer],dt):animation_step(clock,step);
         }
         t->source[layer]=clip;t->input[layer]=supplied[layer];
     }
@@ -1368,6 +1367,10 @@ static void pause_frame(float dt,void *context){
     room_render_campaign(pause->player,pause->animation,view,pause->effects,cast,count,inventory.equipped<0,dt<0?pause->zoom:1);
 }
 Point campaign_actor_feet(unsigned slot){return director.state[slot?actor_ids[slot-1]:0].position;}
+bool campaign_actor_grounded_room(unsigned slot){
+    const EntityState *e=director.state+(slot?actor_ids[slot-1]:0);
+    return !e->dead && e->room==campaign_room_id();
+}
 uint32_t campaign_actor_light(unsigned slot) {
     const EntityState *e=director.state+(slot?actor_ids[slot-1]:0);
     uint32_t light=campaign_light(e->room,e->position);
@@ -2240,6 +2243,9 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
     preload_weapon_sounds(false);
     ui_loading_progress(90);
     if(!preload_stage_models() || (saved && !warm_restored_models()))goto done;
+    unsigned promoted=campaign_upgrade_graphics();
+    if(log_file)fprintf(log_file,"LOAD graphics mode=%u extra_textures=%u linear_free=%lu vram_free=%lu\n",
+        (unsigned)graphics_mode,promoted,(unsigned long)linearSpaceFree(),(unsigned long)vramSpaceFree());
     // A worker needs its own stack. If the system cannot provide it, use
     // the verified manual write path for this map instead of aborting load.
     bool background_saves=async_save_open();
@@ -2260,12 +2266,14 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
     if(log_file){fprintf(log_file,"LOAD ready stage=%s elapsed_ms=%.1f\n",stage,(svcGetSystemTick()-load_begin)*(1000./SYSCLOCK_ARM11));fflush(log_file);}
     hud_dirty=true;ok=true;
     u64 previous=svcGetSystemTick(),ready_tick=previous;bool control_logged=false,control_draw_logged=false;
+    int pending_reload=-1;
     bool woke=false;
     aptHookCookie clock_hook;
     aptHook(&clock_hook,restart_frame_clock,&woke);
     while(aptMainLoop()) {
         u64 frame_start=svcGetSystemTick();
         if(woke){
+            pending_reload=-1;
             // HOME and sleep are outside active play, including in New York Minute.
             previous=frame_start;touch=(TouchInput){0};woke=false;
         }
@@ -2326,6 +2334,7 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
         }
         p.position=player->position;p.yaw=player->yaw;
         bool player_input=!player->dead && director.controls && player->room==view_room && !death_camera();
+        if(!player_input)pending_reload=-1;
         if(player_input && !control_logged){
             control_logged=true;
             if(log_file)fprintf(log_file,"LOAD controls stage=%s after_ready_ms=%.1f\n",stage,(svcGetSystemTick()-ready_tick)*(1000./SYSCLOCK_ARM11));
@@ -2345,6 +2354,7 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
         hidScanInput();u32 down=hidKeysDown(),held=hidKeysHeld();
         setup.input=svcGetSystemTick()-section;
         if(down&KEY_START) {
+            pending_reload=-1;
             async_log_watch(NULL);
             ui_weapon_close();gyro_set_active(false);
             finish_autosave();bank_pause(true);
@@ -2534,6 +2544,9 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
             for(int delta=1;delta<=GUNS;delta++){int k=order[(start+delta)%GUNS];if(inventory.stock[k].owned){inventory.equipped=k;break;}}
             hud_dirty=true;inventory.zoom=1;actor_action(&anim,IDLE);
         }
+        if(player_input && (down&KEY_X) && inventory.equipped>=0 &&
+           guns[inventory.equipped].capacity && spare_rounds(inventory.equipped))
+            pending_reload=inventory.equipped;
         circlePosition move={0},look={0};hidCircleRead(&move);hidCstickRead(&look);
         styles[0].manual_turn=0;
         float x=player_input?axis(move.dx):0,z=player_input?axis(move.dy):0;
@@ -2856,10 +2869,22 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
             actor_set_timeline(k+1,&s->timeline);
         aiming_motion(k+1,actor_ids[k],&actors[actor_ids[k]].body,NULL);
         }
-        if(gun>=0 && gun==styles[0].gun && !styles[0].holstering && !styles[0].drawing) {
+        bool ready=gun>=0 && gun==styles[0].gun && !styles[0].holstering && !styles[0].drawing;
+        bool can_act=player_input && director.controls && !death_view && !player->dead;
+        bool trigger=ready && can_act && (anim.action==IDLE || anim.action==FIRE) &&
+                     ((down&KEY_R) || (guns[gun].automatic && (held&KEY_R)));
+        bool empty_trigger=trigger && guns[gun].capacity && !inventory.stock[gun].rounds && spare_rounds(gun);
+        // A shot can have a long return-to-idle tail. Yield it at the next
+        // legal repeat point, after both hands have sent all their events.
+        bool tail=(pending_reload>=0 || empty_trigger) && anim.action==FIRE && !cooldown &&
+                  styles[0].cursor[1].clip==styles[0].shots[0] &&
+                  pose_cues_finished(styles[0].shots[0],styles[0].cursor[1].time);
+        bool reload=reload_requested(&pending_reload,gun,empty_trigger,
+                                     can_act,!ready || (anim.action!=IDLE && !tail),was_loading || anim.action==RELOAD);
+        if(ready) {
             Stock *stock=inventory.stock+gun;const Gun *g=guns+gun;
             if(was_loading && anim.action!=RELOAD && !pose_has_event(styles[0].reload,"c_reload"))refill_player(gun);
-            bool fire=player_input && !death_view && (anim.action==IDLE || anim.action==FIRE) && ((down&KEY_R) || (g->automatic && (held&KEY_R)));
+            bool fire=trigger && pending_reload<0;
             if(fire && ui_settings.autoswitch && g->capacity && !stock->rounds && !spare_rounds(gun)){
                 const int best[]={JACKHAMMER,COMMANDO,DUAL_INGRAM,INGRAM,PUMP,SAWED,EAGLE,DUAL_PISTOL,PISTOL,BAT,PIPE};
                 for(unsigned i=0;i<sizeof best/sizeof *best;i++){
@@ -2869,7 +2894,7 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
                     }
                 }
             }
-            if(player_input && !death_view && ((down&KEY_X) || (fire && !stock->rounds)) && spare_rounds(gun) && stock->rounds<g->capacity && anim.action==IDLE) {
+            if(reload && spare_rounds(gun) && stock->rounds<g->capacity) {
                 eject_cases(0,gun,true,gun==SAWED?g->capacity-stock->rounds:1,1);
                 visuals[0].default_weapon=false;actor_action(&anim,RELOAD);gun_sound(gun,true,0,p.position,styles[0].reload);hud_dirty=true;
             } else if(fire && (stock->rounds || !g->capacity) && !cooldown && anim.action!=RELOAD) {

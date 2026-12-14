@@ -82,7 +82,7 @@ def parse_layers(raw):
 
 
 def selected_frames(sequence):
-    # One complete named animation per sprite; a frame must never jump between variants.
+    # Four preview keys for the original LAY2 index. FXA1 carries the full sequence.
     return [sequence[min(len(sequence)-1, int((i+.5)*len(sequence)/4))] for i in range(4)]
 
 
@@ -91,7 +91,7 @@ def sprite_names(layers):
         name
         for layer in layers
         for sequence in layer.sequences
-        for name, _, _, _ in selected_frames(sequence)
+        for name, _, _, _ in sequence
     ))
 
 

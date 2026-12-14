@@ -685,7 +685,36 @@ static void test_npc_authored_step(void){
     }
     scene_close();
 }
+static void test_contact_receiver(void){
+    // Two sloping triangles meet on a diagonal and end at a drop to a
+    // lower platform. A third, disabled face would bridge the gap.
+    const Triangle mesh[]={
+        {{-2,-1,-2},{0,0,-2},{0,0,2},.894f},
+        {{-2,-1,-2},{0,0,2},{-2,-1,2},.894f},
+        {{0,-.2f,-2},{2,-.2f,0},{0,-.2f,2},1},
+        {{0,0,-2},{2,1,0},{0,0,2},.894f}};
+    uint8_t masks[]={SCENE_BODY,SCENE_BODY,SCENE_BODY,0};
+    assert(scene_open_masks(mesh,4,masks));
+    Hit floor;assert(scene_floor_trace((Point){-.1f,.2f,0},1,&floor));
+    Point patch[72];
+    unsigned n=scene_floor_patch(&floor,.4f,patch,72);
+    assert(n>=6 && n%3==0);
+    float area=0;
+    for(unsigned i=0;i<n;i++){
+        Point p=patch[i];
+        assert(p.x<=.00001f && p.x>=-.50001f && fabsf(p.z)<=.40001f);
+        assert(fabsf(p.y-.5f*p.x)<.00001f);
+        if(i%3==2){
+            Point a=patch[i-2],b=patch[i-1];
+            area+=.5f*fabsf((b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x));
+        }
+    }
+    assert(fabsf(area-.4f)<.0001f);
+    assert(!scene_floor_patch(&floor,.4f,patch,3));
+    scene_close();
+}
 int main(void) {
+    test_contact_receiver();
     test_npc_authored_step();
     test_narrow_ledge_support();
     test_npc_railing_shortcut();

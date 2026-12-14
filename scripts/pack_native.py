@@ -28,12 +28,8 @@ def write_screen(data, dest, *, comic=False, preserve_aspect=False, size=(400, 2
     # gfxGetFramebuffer uses bottom-to-top columns on the rotated top LCD.
     image = Image.open(BytesIO(data)).convert('RGB')
     if comic:
-        ink=np.asarray(image).max(axis=2)>9
-        rows=np.flatnonzero(ink.sum(axis=1)>=2)
-        cols=np.flatnonzero(ink.sum(axis=0)>=2)
-        if len(rows) and len(cols):
-            image=image.crop((max(0,int(cols[0])-2),max(0,int(rows[0])-2),
-                              min(image.width,int(cols[-1])+3),min(image.height,int(rows[-1])+3)))
+        from comic_panels import comic_crop
+        image=image.crop(comic_crop(image))
         if preserve_aspect:
             content=ImageOps.contain(image,size,Image.Resampling.LANCZOS)
             image=Image.new('RGB',size);image.paste(content,((size[0]-content.width)//2,(size[1]-content.height)//2))

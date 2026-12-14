@@ -43,13 +43,20 @@ def body(path):
 def check(cast, reference=None):
     paths = sorted(cast.glob('*.actor'))
     assert len(paths) == 47, cast
+    # These are the five retail body materials with graded transparency.
+    overlays = {'balder_alex': 3, 'bb': 3, 'finito_brother2': 4, 'nypd_cop': 3, 'woden_alfred': 3}
     if reference:
         assert {p.name for p in paths} == {p.name for p in reference.glob('*.actor')}
     for path in paths:
         body_only, content = body(path)
         assert body_only, path
+        if path.stem in overlays:
+            data = content[2][overlays.pop(path.stem)]
+            w, h, fmt = struct.unpack_from('<HHB', data)
+            assert fmt == 0 and len(set(data[8:8+w*h*4:4])) > 16, (path, 'lost lens opacity')
         if reference:
             assert content == body(reference / path.name)[1], path
+    assert not overlays, overlays
     print(f'{len(paths)} campaign body meshes verified')
 
 

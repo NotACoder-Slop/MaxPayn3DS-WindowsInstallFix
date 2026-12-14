@@ -21,6 +21,7 @@ typedef struct {
 extern CampaignProp campaign_props[CAMPAIGN_PROPS];
 void campaign_training_light(RoomId id);
 bool campaign_open(const char *stage,bool actor_lights);
+unsigned campaign_upgrade_graphics(void);
 void campaign_close(void);
 bool campaign_enter(unsigned room);
 unsigned campaign_start(Player *player);

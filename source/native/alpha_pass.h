@@ -3,7 +3,7 @@
 #include "scene.h"
 #include <citro3d.h>
 
-typedef enum {ALPHA_WORLD,ALPHA_WORLD_DEPTH,ALPHA_BEAM,ALPHA_BEACON,ALPHA_PARTICLE,ALPHA_GLOW,ALPHA_MARK,ALPHA_SKIN_LIT,ALPHA_SKIN_TINT,ALPHA_DECAL,ALPHA_WORLD_DEPTH_CULLED} AlphaStyle;
+typedef enum {ALPHA_WORLD,ALPHA_WORLD_DEPTH,ALPHA_BEAM,ALPHA_BEACON,ALPHA_PARTICLE,ALPHA_GLOW,ALPHA_MARK,ALPHA_SKIN_LIT,ALPHA_SKIN_TINT,ALPHA_DECAL,ALPHA_WORLD_DEPTH_CULLED,ALPHA_CONTACT} AlphaStyle;
 void alpha_begin(int uniform,C3D_AttrInfo *world,C3D_AttrInfo *sprite,C3D_AttrInfo *skin,C3D_TexEnv *lightmap,
                  bool fog_enabled,uint32_t fog_color);
 void alpha_submit(AlphaStyle style,const C3D_Mtx *transform,unsigned view,C3D_BufInfo *buffer,

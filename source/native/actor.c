@@ -6,6 +6,7 @@
 #include "aim_pose.h"
 #include "pose_bank.h"
 #include "texture.h"
+#include "ui.h"
 #include <3ds.h>
 #include <citro3d.h>
 #include <math.h>
@@ -906,6 +907,9 @@ void actor_prepare(const Animation *a,float pitch,unsigned instance,bool embedde
     stamp->hand=palette[r->mesh.socket];
     stamp->left_hand=offhand_socket(palette+arms[1].hand,stamp->hand);
     Point incoming[MAX_BONES];
+    // A soft transition at grazing angles without lifting unlit surfaces
+    // or changing the colour/strength of the authored key light.
+    const bool soft_light=graphics_mode!=GRAPHICS_PERFORMANCE;
     if(dynamic_lighting)for(unsigned j=0;j<r->mesh.bones;j++){
         const Matrix *m=palette+j;Point d=light.direction;
         incoming[j]=(Point){m->row[0][0]*d.x+m->row[1][0]*d.y+m->row[2][0]*d.z,
@@ -938,6 +942,7 @@ void actor_prepare(const Animation *a,float pitch,unsigned instance,bool embedde
             }
             // Keep the same saturation while avoiding libm calls for each skin point.
             float shade=(dot+.2f)/1.2f;
+            if(soft_light && shade>-.2f && shade<.2f)shade=1.25f*(shade+.2f)*(shade+.2f);
             shade=shade>0?(shade<1?shade:1):0;
             r->colors[i]=0xff000000 | channel(light.ambient.x,light.diffuse.x,shade) |
                 (channel(light.ambient.y,light.diffuse.y,shade)<<8) | (channel(light.ambient.z,light.diffuse.z,shade)<<16);
@@ -1006,7 +1011,7 @@ void actor_draw(const Animation *a,unsigned instance,bool unarmed,const C3D_Mtx 
         bool alternate=i==r->face_part && face && (r->face_mask&(1u<<(face-1)));
         selected[i]=alternate?r->faces+face-1:r->textures+i;
         if(!r->part[i] || (!unarmed && r->part[i]==a->weapon+1)){
-            bool alpha=selected[i]->fmt==GPU_RGBA4;
+            bool alpha=selected[i]->fmt==GPU_RGBA4 || selected[i]->fmt==GPU_RGBA8;
             if(alpha && r->counts[i]){
                 if(transform){
                     alpha_skin(transform,portal,binding,r->indices+first,r->counts[i],selected[i],tint,C3D_GetTexEnv(0)->color);

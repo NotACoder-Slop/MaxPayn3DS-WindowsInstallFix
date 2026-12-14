@@ -24,6 +24,10 @@ build/host/test-campaign-ballistics: tests/test_campaign_ballistics.c source/nat
 	@mkdir -p build/host
 	$(CC_HOST) $(HOST_FLAGS) tests/test_campaign_ballistics.c source/native/campaign_combat.c source/native/scene.c -lm -o $@
 
+build/host/test-visual-tracks: tests/test_visual_tracks.c source/native/particle_track.h source/native/animation_timing.h source/native/particle_layer.h source/native/weapon_timing.h source/native/comic_panels.h
+	@mkdir -p build/host
+	$(CC_HOST) $(HOST_FLAGS) tests/test_visual_tracks.c -lm -o $@
+
 build/host/test-particle-share: tests/test_particle_share.c source/native/particle_share.h
 	@mkdir -p build/host
 	$(CC_HOST) $(HOST_FLAGS) tests/test_particle_share.c -lm -o $@
@@ -60,7 +64,8 @@ build/host/test-save-recovery: tests/test_save_recovery.c source/native/save.c s
 	@mkdir -p build/host
 	$(CC_HOST) $(HOST_FLAGS) $< -o $@
 
-test: build/host/test-native-presentation build/host/test-particle-share build/host/test-world-depth build/host/test-campaign-bounds build/host/test-native-gyro build/host/test-native-scene build/host/test-campaign-ballistics build/host/test-npc-ai build/host/test-native-nav build/host/test-native-voice build/host/test-pose-frame-cache build/host/test-save-recovery
+test: build/host/test-native-presentation build/host/test-particle-share build/host/test-world-depth build/host/test-campaign-bounds build/host/test-native-gyro build/host/test-native-scene build/host/test-campaign-ballistics build/host/test-npc-ai build/host/test-native-nav build/host/test-native-voice build/host/test-pose-frame-cache build/host/test-save-recovery build/host/test-visual-tracks
+	./build/host/test-visual-tracks
 	./build/host/test-save-recovery
 	./build/host/test-native-presentation
 	./build/host/test-campaign-bounds
@@ -75,6 +80,7 @@ test: build/host/test-native-presentation build/host/test-particle-share build/h
 	./build/host/test-pose-frame-cache
 	python3 tests/test_voice_bank.py
 	python3 tests/test_comic_audio.py
+	$(ASSET_PYTHON) tests/test_comic_panels.py
 	python3 tests/test_kf2_primitives.py
 	$(ASSET_PYTHON) tests/test_decal_fade.py
 

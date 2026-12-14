@@ -32,6 +32,7 @@ static inline float Mtx_Inverse(C3D_Mtx*m){double a[4][8];const float*v=(float*)
 static inline void BufInfo_Init(C3D_BufInfo*b){(void)b;}
 static inline int BufInfo_Add(C3D_BufInfo*b,const void*v,unsigned a,unsigned c,unsigned d){(void)b;(void)v;(void)a;(void)c;(void)d;return 0;}
 #define C3D_TexDelete(...) ((void)0)
+#define C3D_TexSetLodBias(...) ((void)0)
 #define C3D_SetBufInfo(...) ((void)0)
 #define C3D_TexBind(...) ((void)0)
 #define C3D_DepthMap(...) ((void)0)

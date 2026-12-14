@@ -2,9 +2,9 @@
 
 **MaxPayn3DS** is a fan-made native Max Payne port for **Old 3DS and New 3DS**, playable through the Homebrew Launcher. This is an early-access port. You need your own supported Xbox copy.
 
-**Version 0.3.1** fixes incorrect chapter labels after save corruption, keeps checkpoints working if the background save thread cannot start, and improves navigation in the load and controls menus. [Full changelog](CHANGELOG.md)
+**Version 0.3.2** adds three graphics presets on New 3DS. On both models, comic panels appear with the narration, short effects play more consistently, and the game remembers a reload press while an action finishes. [Full changelog](CHANGELOG.md)
 
-[Download 0.3.1](https://github.com/regularfoot/MaxPayn3DS/archive/refs/tags/v0.3.1.zip) · [Build on Windows or macOS](#easy-build--windows-and-macos)
+[Download 0.3.2](https://github.com/regularfoot/MaxPayn3DS/archive/refs/tags/v0.3.2.zip) · [Build on Windows or macOS](#easy-build--windows-and-macos)
 
 ![MaxPayn3DS on Nintendo 3DS](docs/maxpayn3ds-poster.png)
 
@@ -25,7 +25,17 @@ Open **Options → Graphics** to select environment and sky texture limits indep
 | Texture limit | Old 3DS | New 3DS |
 | --- | --- | --- |
 | Environment | 128 | Auto (512), 128, 256, 512 |
-| Sky | Auto (128), 128, 256 | Auto (512), 128, 256, 512, 1024 |
+| Sky | Auto (128), 128, 256 | Auto (up to 2048), 128, 256, 512, 1024 |
+
+New 3DS also has three graphics presets. Reload the level after changing presets. Choose **Auto** for both texture limits to let the preset choose the highest available detail.
+
+| Preset | New 3DS rendering |
+| --- | --- |
+| Performance | Original texture budget and filtering, with automatic sky detail up to 512 pixels. |
+| Quality (default) | Extra 512-pixel environment textures where memory permits, panoramic skies up to 2048 pixels wide, sharper filtering, softer character lighting and contact shadows for nearby characters. |
+| Maximum | Quality plus 2× vertical supersampling in 2D. Moving the 3D slider up switches to native resolution for each eye. |
+
+These settings use the detail available on your disc. The game falls back to smaller textures when memory is tight. The preset is stored separately in `graphics.bin` so both builds can share their control and voice settings.
 
 Both models reuse character vertices while the pose, equipment and lighting stay unchanged. Old 3DS can also use a larger animation cache when memory permits. The game can release that cache when textures or geometry need the space.
 
@@ -62,7 +72,7 @@ Under **Options → Sound → Voice**, choose Russian or English when both audio
 
 ### Graphic novel
 
-Graphic-novel pages, lettering, and narration come from your Xbox copy. Press **A** to advance a page. **X** zooms into the original page and returns to the full view. In the zoomed view, use the **D-Pad** to pan. The supported PAL disc defaults to a Russian interface. The supported English NTSC disc defaults to English.
+Panels fade in with the narration using the timing from your Xbox copy. Press **A** or tap **Show Full Page** to reveal the rest without interrupting the audio. Once the full page is visible, **A** advances. **X** toggles zoom and the **D-Pad** pans while zoomed. **B** closes a single page or skips the sequence. The supported PAL disc defaults to a Russian interface. The supported English NTSC disc defaults to English.
 
 ## Easy build — Windows and macOS
 
@@ -91,7 +101,7 @@ do not require administrator privileges or change system Python. Neither a
 compiler nor the 3DS SDK needs to be installed by the player: audited precompiled
 port code is included as a build input, without any Xbox resources.
 
-**Updating to 0.3.1** keeps the existing save format. Extract the new release into a fresh folder, run the launcher with your disc image and replace only the game’s `.3dsx` and `.smdh` files on the SD card. Keep your saves and settings in `3ds/maxpayne/`. No original game data is included or downloaded by the scripts.
+**Updating to 0.3.2** keeps the existing save format. Extract the new release into a fresh folder and run the launcher with your disc image to regenerate textures, effects and comic timings. Replace only the game’s `.3dsx` and `.smdh` files on the SD card. Keep your saves and settings in `3ds/maxpayne/`. No original game data is included or downloaded by the scripts.
 
 <a id="build-and-install"></a>
 
@@ -120,7 +130,7 @@ Use a separate checkout for each disc to keep the generated files separate. To c
 
 The campaign build writes `dist/native-full/3ds/maxpayne/maxpayne.3dsx`. Copy it to `3ds/maxpayne/maxpayne.3dsx` on your SD card and run it through the Homebrew Launcher. The game writes saves and settings beside the executable. Set `GAME_DISC` if you extracted the game to a different directory, and `ASSET_PYTHON` if your converters use a separate Python environment. The full 3DSX embeds your locally prepared game data.
 
-For a manual upgrade from 0.3.0 to 0.3.1, you can reuse your converted 0.3.0 data. If upgrading from an earlier version, regenerate the native assets and campaign data using the commands above. If you use two voice languages, repeat the optional conversion below before the final build.
+For a manual upgrade to 0.3.2, regenerate both the native assets and the campaign data in a fresh checkout using the commands above. If you use two voice languages, repeat the optional conversion below before the final build.
 
 ### Optional second voice language
 
@@ -138,6 +148,8 @@ If your disc has English objective strings but you use a Russian interface, an o
 The second source must also be your own extracted Xbox copy. The voice packer converts its sound definitions and comic narration locally, adds language-marked audio variants, and deduplicates identical PCM data. No voice recordings, game tables, comics, or converted game data are supplied by this repository. For an English base with optional Russian speech, use `MP_LANG=en` and `VOICE_LANGUAGE=ru` with your Russian disc as `VOICE_DISC`. Re-run asset preparation when adding or changing a second voice source.
 
 ## Testing status
+
+For 0.3.2, automated checks covered the graphics loader across all 69 maps, including reduced texture limits and low-memory fallback. Azahar checks covered all three presets and switching between 2D and stereo. Frame rates for the new presets on physical New 3DS hardware have not been measured.
 
 For 0.3.1, automated tests covered 67 campaign transitions, all 69 map openings, 1,622 room portals and 15,306 animation endpoint cases. Save recovery tests simulated a damaged copy and a failed SD write in all 13 campaign slots. Both menu languages passed button and touch checks. Azahar replays covered the train chase, the manor, the ending, the Part II prologue, explosion camera movement and checkpoint recovery with the save thread disabled. This release still needs a complete playthrough on hardware.
 

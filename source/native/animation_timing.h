@@ -74,4 +74,17 @@ static inline AnimationEvaluation animation_step(AnimationTimeline *t,float dt){
     }
     return e;
 }
+// A director may hand a non-looping clip back after a walk with less than
+// one blend left. Keep its final sample fixed while the snapshot fades out.
+static inline AnimationEvaluation animation_script_step(AnimationTimeline *t,float supplied,float dt){
+    float step=supplied-t->current.time;
+    float span=t->current.end-t->current.loop_start;
+    if(step<0 && span>0)step+=span;
+    step=fmaxf(0,step);
+    if(!span && t->stage==2 && supplied>=t->current.end){
+        step=fmaxf(0,t->current.end-t->current.time);
+        t->current.origin-=fmaxf(0,dt-step);
+    }
+    return animation_step(t,step);
+}
 #endif

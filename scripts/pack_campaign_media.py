@@ -9,6 +9,7 @@ import struct
 
 from dade.maxpayne import ras
 import comic_audio
+import comic_panels
 from pack_native import write_screen
 from xbox_disc import archive_root, language
 
@@ -98,13 +99,17 @@ def pack(disc,source,out):
     zoom=out/'pages-zoom'
     zoom.mkdir(exist_ok=True)
     with (archives/'x_english.ras').open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
-        for entry in ras.read_directory(data).entries:
+        entries=list(ras.read_directory(data).entries)
+        geometry={Path(e.path.lower()).stem:e for e in entries
+                  if 'graphicnovelpages' in Path(e.path.lower()).parts and e.path.lower().endswith('.kf2')}
+        for entry in entries:
             path=Path(entry.path.lower())
             if 'graphicnovelpages' not in path.parts or path.suffix!='.dds':continue
             dest=pages/(path.stem+'.565')
             image=ras.member_bytes(data,entry)
             tmp=dest.with_suffix('.partial');write_screen(image,tmp,comic=True);tmp.replace(dest)
             if path.stem!='black':
+                comic_panels.pack(ras.member_bytes(data,geometry[path.stem]),image,dest.with_suffix('.pan'))
                 large=zoom/dest.name
                 tmp=large.with_suffix('.partial');write_screen(image,tmp,comic=True,size=(800,480));tmp.replace(large)
     comic_audio.pack(disc,pages)

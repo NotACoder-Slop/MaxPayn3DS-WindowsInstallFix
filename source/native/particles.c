@@ -7,6 +7,7 @@
 #include "texture.h"
 #include "particle_layer.h"
 #include "particle_share.h"
+#include "particle_track.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,7 @@
 enum { LIMIT=160, GENERAL_SLOTS=LIMIT-8, PAGES=64, CLIP_VERTICES=10, TRIANGLE_VERTICES=(CLIP_VERTICES-2)*3 };
 typedef struct {char name[64];uint16_t frames[4];uint8_t kind,loop;uint16_t reserved;float area;} Definition;
 typedef struct {Point pos,velocity;float age,life,size;uint16_t effect,room,owner,layer,variant,flip;float angle,spin;Point low,high;} Sprite;
-typedef struct {Point point;float u,v;} Vertex;
+typedef struct {Point point;float u,v;uint32_t color;} Vertex;
 typedef struct {unsigned page,portal,first,count;bool additive;} Batch;
 static Definition *defs;
 static ParticleGroup *groups;
@@ -24,6 +25,7 @@ static float *drag_factors;
 static unsigned drag_count;
 static struct {float mean,spread;} *lifetimes;
 static uint16_t (*variants)[4];
+static ParticleTracks tracks;
 typedef struct {Point low,high,origin,marker;unsigned room;float ttl;} ClipBox;
 typedef struct {Point origin,forward,up;unsigned owner,room,id,seed,bone;float age,deadline;bool active,attached;} Burst;
 enum { BURSTS=32, SPRITE_LIQUID=0x4000, SPRITE_CLIPPED=0x8000 };
@@ -86,6 +88,7 @@ void particles_close(void) {
     for(unsigned i=0;i<num_pages;i++)C3D_TexDelete(pages+i);
     if(vertices)linearFree(vertices);
     free(shape_curves);shape_curves=NULL;
+    particle_tracks_close(&tracks);
     free(variants);variants=NULL;
     free(lifetimes);lifetimes=NULL;
     free(groups);groups=NULL;free(layers);layers=NULL;free(drag);drag=NULL;free(drag_factors);drag_factors=NULL;drag_count=0;
@@ -128,7 +131,8 @@ bool particles_open(void) {
                                 ok=isfinite(lifetimes[j].mean+lifetimes[j].spread) && lifetimes[j].mean>0 && lifetimes[j].spread>=0;
                             if(ok && (length=fread(tag,1,4,file))!=0){
                                 drag=calloc(n,sizeof *drag);
-                                ok=length==4 && !memcmp(tag,"DRG1",4) && drag && fread(drag,sizeof *drag,n,file)==n && fgetc(file)==EOF;
+                                ok=length==4 && !memcmp(tag,"DRG1",4) && drag && fread(drag,sizeof *drag,n,file)==n &&
+                                    particle_tracks_read(file,&tracks,n,sequences,h.pages);
                                 for(unsigned j=0;ok && j<n;j++)ok=isfinite(drag[j].strength) && drag[j].size_mode<=2 && drag[j].velocity_mode<=2 && !drag[j].reserved;
                                 if(ok){
                                     drag_factors=malloc(n*sizeof *drag_factors);
@@ -163,7 +167,7 @@ bool particles_open(void) {
     fclose(file);
     if(ok){
         vertices=linearAlloc(LIMIT*TRIANGLE_VERTICES*sizeof(*vertices));BufInfo_Init(&binding);
-        ok=vertices && BufInfo_Add(&binding,vertices,sizeof(Vertex),2,0x10)>=0;
+        ok=vertices && BufInfo_Add(&binding,vertices,sizeof(Vertex),3,0x210)>=0;
     }
     if(!ok){particles_close();return false;}
     num_defs=h.defs;memset(sprites,0,sizeof sprites);memset(particle_sources,0,sizeof particle_sources);
@@ -363,7 +367,7 @@ static int reclaim_sprite(unsigned slots,unsigned field,bool burst,bool anchored
 }
 
 static void emit_layers(unsigned owner,unsigned id,unsigned room,Point marker,Point forward,Point up,
-                        float begin,float end,ClipBox *box,const Burst *burst){
+                        float begin,float end,ClipBox *box,const Burst *burst,bool immediate){
     const ParticleGroup *g=groups+id;
     unsigned used=0;
     unsigned source=burst?0:(unsigned)(box-boxes)+1;
@@ -380,9 +384,12 @@ static void emit_layers(unsigned owner,unsigned id,unsigned room,Point marker,Po
         float phase=(((burst?burst->seed:owner)*37u+index*53u)%127+.5f)/127.f;
         int amount=particle_emission_count(l,begin,end,period,g->period,phase,burst!=NULL);
         if(amount<=0)continue;
-        float through=burst?fminf(end,period):end;
-        float key=fmodf(.5f*(begin+through),period)*7/period;
-        unsigned a=(unsigned)key,b=a<7?a+1:a;float mix=key-a;
+        float key=0,base=0,stride=0;
+        if(burst){
+            float scale=period/g->period;
+            base=floorf(particle_integral(l,begin,period)*scale+phase)+1-phase;
+            stride=1/scale;
+        }else key=fmodf(.5f*(begin+end),period)*7/period;
         if(!prepared){
             for(unsigned j=0;j<LIMIT;j++)
                 if(sprites[j].age<sprites[j].life && sprites[j].owner==owner && sprites[j].effect==id)used++;
@@ -394,17 +401,19 @@ static void emit_layers(unsigned owner,unsigned id,unsigned room,Point marker,Po
             if(liquid)contained=liquid_ceiling(box,room,marker);
             prepared=true;
         }
-        const EmitterKey *first=l->keys+a,*next=l->keys+b;
-        float life[2],speed[2],size[2];
-        for(unsigned j=0;j<2;j++){
-            life[j]=particle_lerp(first->life[j],next->life[j],mix);
-            speed[j]=particle_lerp(first->speed[j],next->speed[j],mix);
-            size[j]=particle_lerp(first->radius[j],next->radius[j],mix);
-        }
-        Point drift={particle_lerp(first->drift.x,next->drift.x,mix),particle_lerp(first->drift.y,next->drift.y,mix),
-                     particle_lerp(first->drift.z,next->drift.z,mix)};
         for(int j=0;j<amount;j++){
             if(used>=g->capacity || used>=LIMIT)return;
+            if(burst)key=particle_birth_key(l,(base+j)*stride);
+            unsigned a=(unsigned)key,b=a<7?a+1:a;float mix=key-a;
+            const EmitterKey *first=l->keys+a,*next=l->keys+b;
+            float life[2],speed[2],size[2];
+            for(unsigned k=0;k<2;k++){
+                life[k]=particle_lerp(first->life[k],next->life[k],mix);
+                speed[k]=particle_lerp(first->speed[k],next->speed[k],mix);
+                size[k]=particle_lerp(first->radius[k],next->radius[k],mix);
+            }
+            Point drift={particle_lerp(first->drift.x,next->drift.x,mix),particle_lerp(first->drift.y,next->drift.y,mix),
+                         particle_lerp(first->drift.z,next->drift.z,mix)};
             float lifetime=particle_lerp(life[0],life[1],random_unit());
             if(lifetime<=0 || (size[0]<=0 && size[1]<=0))continue;
             // Keep a few sprites available for a character hit during heavy gunfire.
@@ -438,9 +447,13 @@ static void emit_layers(unsigned owner,unsigned id,unsigned room,Point marker,Po
             float spin=particle_lerp(particle_lerp(l->spin_scale[a][0],l->spin_scale[b][0],mix),
                                      particle_lerp(l->spin_scale[a][1],l->spin_scale[b][1],mix),r);
             unsigned flip=(unsigned)(random_unit()*8)&l->flags;
+            float age=immediate?particle_first_step(lifetime,last_step,true):0;
+            Point velocity=oriented(v,right,up,forward);
             sprites[free_index]=(Sprite){.variant=l->first_variant+(unsigned)(random_unit()*l->variants),
+                .age=age,
                 .angle=particle_lerp(l->angles[0],l->angles[1],random_unit()),.spin=flip&1?-spin:spin,.flip=flip|(bounded?SPRITE_CLIPPED:0)|(contained?SPRITE_LIQUID:0),.effect=id,.layer=index,.room=room,.owner=owner,
-                .pos={origin.x+q.x,origin.y+q.y,origin.z+q.z},.velocity=oriented(v,right,up,forward),
+                .pos={origin.x+q.x+age*velocity.x,origin.y+q.y+age*velocity.y,origin.z+q.z+age*velocity.z},
+                .velocity=velocity,
                 .life=lifetime,.size=particle_lerp(size[0],size[1],random_unit()),.low=box->low,.high=box->high};
         }
     }
@@ -459,7 +472,7 @@ void particles_weapon_burst(unsigned owner,unsigned room,Point origin,Point forw
         Burst *b=start_burst(owner,i,room,origin,forward,up);
         if(b){
             float end=fminf(b->deadline,last_step);
-            emit_layers(owner,i,room,origin,forward,up,0,end,boxes+PARTICLE_SOURCES+(b-bursts),b);
+            emit_layers(owner,i,room,origin,forward,up,0,end,boxes+PARTICLE_SOURCES+(b-bursts),b,true);
             b->age=end;if(end>=b->deadline)b->active=false;
         }
         return;
@@ -575,7 +588,7 @@ void particles_tick(float dt) {
         if(groups){
             unsigned id=s->effect-1;Point pos,f,u;
             float start=fmaxf(0,s->interval),end=start+dt;
-            if(source_pose(i,&pos,&f,&u))emit_layers(s->owner,id,director.state[s->owner].room,pos,f,u,start,end,boxes+i,NULL);
+            if(source_pose(i,&pos,&f,&u))emit_layers(s->owner,id,director.state[s->owner].room,pos,f,u,start,end,boxes+i,NULL,false);
             s->interval=end<groups[id].period*256?end:fmodf(end,groups[id].period*256);
             continue;
         }
@@ -591,13 +604,15 @@ void particles_tick(float dt) {
             b->room=director.state[b->owner].room;
         }
         float end=fminf(b->deadline,b->age+dt);
-        if(nearby(b->room))emit_layers(b->owner,b->id,b->room,b->origin,b->forward,b->up,b->age,end,boxes+PARTICLE_SOURCES+i,b);
+        if(nearby(b->room))emit_layers(b->owner,b->id,b->room,b->origin,b->forward,b->up,b->age,end,boxes+PARTICLE_SOURCES+i,b,false);
         b->age=end;if(end>=b->deadline)b->active=false;
     }
     for(unsigned i=0;i<LIMIT;i++){
-        Sprite *p=sprites+i;if(p->age>=p->life)continue;p->age+=dt;
-        unsigned k=defs[p->effect].kind;if(layers)p->velocity.y=particle_vertical_step(p->velocity.y,layers[p->layer].gravity,dt);
-        else if(k==3 || k==5 || k==6)p->velocity.y-=6.f*dt;
+        Sprite *p=sprites+i;if(p->age>=p->life)continue;
+        float step=p->age==0?particle_first_step(p->life,dt,false):dt;
+        p->age+=step;
+        unsigned k=defs[p->effect].kind;if(layers)p->velocity.y=particle_vertical_step(p->velocity.y,layers[p->layer].gravity,step);
+        else if(k==3 || k==5 || k==6)p->velocity.y-=6.f*step;
         const ParticleDrag *resistance=drag?drag+p->layer:NULL;
         if(resistance && resistance->strength!=0){
             float speed=sqrtf(p->velocity.x*p->velocity.x+p->velocity.y*p->velocity.y+p->velocity.z*p->velocity.z);
@@ -608,17 +623,17 @@ void particles_tick(float dt) {
                     const uint8_t *shape=layers[p->layer].shape;
                     diameter=2*p->size*particle_lerp(shape[a],shape[a<15?a+1:a],key-a)/255.f;
                 }
-                if(drag_factors && !resistance->size_mode && resistance->velocity_mode==2){
+                if(step==dt && drag_factors && !resistance->size_mode && resistance->velocity_mode==2){
                     // All sprites from this layer use the same exponential factor for this tick.
                     float *factor=drag_factors+p->layer;
                     if(!*factor)*factor=particle_drag_speed(1,0,resistance,dt);
                     slowed=speed * *factor;
-                }else slowed=particle_drag_speed(speed,diameter,resistance,dt);
+                }else slowed=particle_drag_speed(speed,diameter,resistance,step);
                 float ratio=slowed/speed;
                 p->velocity.x*=ratio;p->velocity.y*=ratio;p->velocity.z*=ratio;
             }
         }
-        p->pos.x+=p->velocity.x*dt;p->pos.y+=p->velocity.y*dt;p->pos.z+=p->velocity.z*dt;
+        p->pos.x+=p->velocity.x*step;p->pos.y+=p->velocity.y*step;p->pos.z+=p->velocity.z*step;
         if((p->flip&SPRITE_LIQUID) && p->pos.y>p->high.y)p->age=p->life;
         if(p->flip&SPRITE_CLIPPED){
             // Rising smoke and flame slide along a side wall until they reach the ceiling.
@@ -648,7 +663,7 @@ static unsigned clip_plane(const Vertex *poly,unsigned length,Vertex *out,unsign
             float t=prev/(prev-next);
             Point a=previous.point,b=current.point;
             out[count++]=(Vertex){{a.x+t*(b.x-a.x),a.y+t*(b.y-a.y),a.z+t*(b.z-a.z)},
-                                  previous.u+t*(current.u-previous.u),previous.v+t*(current.v-previous.v)};
+                                  previous.u+t*(current.u-previous.u),previous.v+t*(current.v-previous.v),current.color};
         }
         if(next>=0)out[count++]=current;
         previous=current;prev=next;
@@ -657,7 +672,7 @@ static unsigned clip_plane(const Vertex *poly,unsigned length,Vertex *out,unsign
 }
 
 static unsigned sprite_geometry(Vertex *out,const Sprite *p,Point center,float yaw,const Camera *c,
-                                unsigned frame,float size,bool clipped){
+                                unsigned frame,float size,bool clipped,uint32_t color){
     Point right=c->right,up=c->up,origin=clipped?p->pos:center;
     float cs=1,sn=0;
     if(clipped && yaw!=0){
@@ -682,11 +697,12 @@ static unsigned sprite_geometry(Vertex *out,const Sprite *p,Point center,float y
         Point pos={origin.x+size*(x*right.x+y*up.x),origin.y+size*(x*right.y+y*up.y),origin.z+size*(x*right.z+y*up.z)};
         if(p->flip&2)x=-x;
         if(p->flip&4)y=-y;
-        float inset=.5f/pages[frame/64].width;
+        // Allow for linear filtering of the 128px mip on either console.
+        float inset=.5f/128.f;
         float u=(frame%8+(x<0?0:1))/8.f+(x<0?inset:-inset);
         float v=(frame/8%8+(y>0?0:1))/8.f+(y>0?inset:-inset);
         // The texture packer already converts the page to PICA tile order.
-        polygon[i]=(Vertex){pos,u,v};
+        polygon[i]=(Vertex){pos,u,v,color};
     }
     unsigned length=4;
     if(p->flip&SPRITE_LIQUID){
@@ -718,22 +734,26 @@ void particles_prepare(const Camera *c) {
     count=0;unsigned n=0,used=0;
     for(unsigned i=0;i<LIMIT;i++){
         const Sprite *p=sprites+i;if(p->age>=p->life)continue;
+        float t=p->age/p->life;
+        uint32_t color=tracks.tint?particle_tint(tracks.tint+p->layer,t):UINT32_MAX;
+        if((color>>24)<=3)continue;
+        const uint16_t *frames=variants?variants[p->variant]:defs[p->effect].frames;
+        unsigned frame=tracks.frames?particle_frame(&tracks,p->variant,t):frames[t<1?(unsigned)(t*4):3];
+        unsigned page=frame/64;
         for(unsigned portal=campaign_first_view(p->room);portal!=255 && n<LIMIT;portal=campaign_next_view(portal)){
             if(!campaign_view_enabled(portal,director.exits))continue;
             Player body={.position=p->pos};if(!campaign_placement(p->room,portal,&body))continue;
             Point o=body.position;
             float depth=(o.x-c->eye.x)*c->forward.x+(o.y-c->eye.y)*c->forward.y+(o.z-c->eye.z)*c->forward.z;
             if(depth<=0 || depth>65)continue;
-            float t=p->age/p->life,size=p->size*(t>.75f?4*(1-t):1);
+            float size=p->size*(t>.75f?4*(1-t):1);
             if(shape_curves){
                 float key=t*15;unsigned a=(unsigned)key,b=a<15?a+1:a;
                 const uint8_t *curve=layers?layers[p->layer].shape:shape_curves[p->effect];
                 size=p->size*(curve[a]+(curve[b]-curve[a])*(key-a))/255.f;
             }
-            const uint16_t *frames=variants?variants[p->variant]:defs[p->effect].frames;
-            unsigned frame=frames[(unsigned)(t*4)],page=frame/64;
             unsigned kind=defs[p->effect].kind;bool additive=layers?layers[p->layer].additive:(kind==1 || kind==4 || kind==5);
-            unsigned added=sprite_geometry(vertices+used,p,o,body.yaw,c,frame,size,(p->flip&SPRITE_CLIPPED)!=0);
+            unsigned added=sprite_geometry(vertices+used,p,o,body.yaw,c,frame,size,(p->flip&SPRITE_CLIPPED)!=0,color);
             if(!added)continue;
             Batch *previous=count?batches+count-1:NULL;
             if(previous && previous->page==page && previous->portal==portal && previous->additive==additive)

@@ -45,6 +45,28 @@ def texture_end(data,at):
     if mips<max(w,h).bit_length()-8:raise ValueError('Missing Old-3DS texture fallback')
     return at+8+sum((w>>i)*(h>>i)*TEXEL_BYTES[fmt] for i in range(mips+1))
 
+def check_particle_tracks(data, count, animations, pages):
+    """Check all full-length sequences against the LAY2 variant order."""
+    if not data:
+        return  # Older prepared assets contain pre-tinted four-frame sprites.
+    if data[:4] != b'FXA1' or len(data) < 8:
+        raise ValueError('Unknown particle animation block')
+    total, = struct.unpack_from('<I', data, 4)
+    index = 8 + count * 82
+    frames = index + 2 * (len(animations) + 1)
+    if not 0 < total <= 65535 or len(data) != frames + 2 * total:
+        raise ValueError('Incomplete particle animation block')
+    for rgb, alpha in struct.iter_unpack('<BB80x', data[8:index]):
+        if not 1 <= rgb <= 16 or not 1 <= alpha <= 32:
+            raise ValueError('Invalid particle color curve')
+    offsets = struct.unpack_from(f'<{len(animations)+1}H', data, index)
+    timeline = struct.unpack_from(f'<{total}H', data, frames)
+    if offsets[0] or offsets[-1] != total or max(timeline) >= pages * 64:
+        raise ValueError('Invalid particle animation index')
+    for preview, a, b in zip(animations, offsets, offsets[1:]):
+        if b <= a or b > total or any(timeline[a+(2*i+1)*(b-a)//8] != v for i,v in enumerate(preview)):
+            raise ValueError('Particle sequence differs from its variant')
+
 def check_visual_banks(folder):
     data=(folder/'decals.pak').read_bytes()
     magic,rows,textures=struct.unpack_from('<4sII',data)
@@ -77,8 +99,10 @@ def check_visual_banks(folder):
     if data[at:at+4]!=b'ELT1':raise ValueError('Missing emitter lifetimes')
     lifetimes=list(struct.iter_unpack('<ff',data[at+4:at+4+count*8]));at+=4+count*8
     if len(lifetimes)!=count:raise ValueError('Incomplete emitter lifetimes')
-    if data[at:at+4]!=b'DRG1' or len(data)!=at+4+count*8:raise ValueError('Missing original particle resistance')
-    resistance=list(struct.iter_unpack('<fBBH',data[at+4:]))
+    end=at+4+count*8
+    if data[at:at+4]!=b'DRG1' or len(data)<end:raise ValueError('Missing original particle resistance')
+    resistance=list(struct.iter_unpack('<fBBH',data[at+4:end]))
+    check_particle_tracks(data[end:],count,animations,pages)
     if any(not math.isfinite(k) or size>2 or velocity>2 or reserved for k,size,velocity,reserved in resistance):
         raise ValueError('Invalid particle resistance')
     if any(not math.isfinite(m+s) or m<=0 or s<0 for m,s in lifetimes):raise ValueError('Invalid emitter lifetime')

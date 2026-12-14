@@ -229,6 +229,47 @@ bool scene_ground(Point feet,Hit *hit) {
     feet.y+=.12f;return scene_floor_trace(feet,.24f,hit);
 }
 
+// Clip the contact shadow to actual support triangles. Only neighbours on
+// the same plane receive it, so it cannot bridge a stair riser or a gap.
+static unsigned clip_floor(const Point *src,unsigned n,Point *dst,Point axis,float edge){
+    unsigned count=0;
+    for(unsigned i=0;i<n;i++){
+        Point a=src[i?i-1:n-1],b=src[i];
+        float s=dot(a,axis)-edge,t=dot(b,axis)-edge;
+        if((s<0 && t>0) || (s>0 && t<0))dst[count++]=add(a,add(b,a,-1),s/(s-t));
+        if(t<=0)dst[count++]=b;
+    }
+    return count;
+}
+unsigned scene_floor_patch(const Hit *floor,float radius,Point *vertices,unsigned capacity){
+    static const Point axes[]={{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
+    Point p=floor->point,normal=floor->normal;
+    Point extent={radius,2*radius,radius},lo=add(p,extent,-1),hi=add(p,extent,1);
+    LocalSet *near=local_blocks(lo,hi);
+    unsigned written=0;
+    for(unsigned k=0;k<(near?near->count:block_count);k++){
+        unsigned block=near?near->ids[k]:k;
+        if(!intersects(lo,hi,blocks+block))continue;
+        unsigned bits=local_face_mask(near,k,block);
+        for(unsigned j=block*BLOCK_SIZE;bits && j<triangle_count;j++,bits>>=1){
+            if(!(bits&1) || (masks && !(masks[j]&SCENE_BODY)))continue;
+            const Triangle *t=triangles+j;
+            if(t->normal_y<=.62f)continue;
+            Point poly[2][8]={{t->a,t->b,t->c}};
+            unsigned n=3;
+            for(unsigned i=0;i<3;i++)
+                if(fabsf(dot(add(poly[0][i],p,-1),normal))>.012f)n=0;
+            for(unsigned i=0;i<4 && n>=3;i++)
+                n=clip_floor(poly[i&1],n,poly[1-(i&1)],axes[i],dot(p,axes[i])+radius);
+            for(unsigned i=2;i<n;i++){
+                if(written+3>capacity)return 0;
+                vertices[written++]=poly[0][0];vertices[written++]=poly[0][i-1];vertices[written++]=poly[0][i];
+            }
+        }
+    }
+    return written;
+}
+
 /* Sweep the center and corners of the near plane along the camera arm. */
 static Point sweep(Point pivot,Point boom,Point right,Point up,CameraTrace camera_trace) {
     float length=sqrtf(dot(boom,boom));

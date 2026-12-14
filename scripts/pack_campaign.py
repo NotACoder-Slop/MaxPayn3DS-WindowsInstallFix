@@ -15,13 +15,13 @@ from campaign_materials import material_rules, static_category, static_triangles
 from decal_fade import blood_edge_charts
 from campaign_source import levels, level_archive
 from max_payne_sdk.max_ldb import MaxLDBReader
-from native_texture import texture, RGBA4, RGBA8
+from native_texture import texture, RGBA4, RGBA8, TEXEL_BYTES
 from pack_native import member
 from pack_neighbours import worldsphere
 from triangulate import triangulate
 from xbox_disc import archive_root
 
-MATERIAL_ENCODING_VERSION = 'physical-trail-corners-soft-edges-v7'
+MATERIAL_ENCODING_VERSION = 'optional-detail-mips-v8'
 
 
 def vec(p):
@@ -30,6 +30,57 @@ def vec(p):
 
 def sky_texture(image):
     return texture(image, max_size=1024)
+
+
+def panorama_strips(image, data):
+    """Keep the original sphere, including its pole triangles and repeated UVs.
+
+    Each 1024-wide strip has at least 160 pixels of real neighbours either
+    side of its visible interval, so bilinear and mip filtering cross seams.
+    """
+    assert image.width == 2048
+    cuts = (0, 352, 1024, 1696, 2048)
+    starts = (-512, 176, 848)
+    triangles = [[], [], []]
+
+    def clip(poly, u, sign):
+        result = []
+        for a,b in zip(poly[-1:]+poly[:-1], poly):
+            if (a[3]-u)*(b[3]-u) < 0:
+                # Intersect in a consistent direction on shared edges.
+                lo,hi = (a,b) if a[3] < b[3] else (b,a)
+                point = lo + (hi-lo)*((u-lo[3])/(hi[3]-lo[3]))
+                point[3] = u
+                result.append(point)
+            if sign*(b[3]-u) >= 0:
+                result.append(b)
+        return result
+
+    for tri in np.frombuffer(data,'<f4').reshape(-1,3,7).astype(float):
+        tri[:,3] *= 2048
+        low, high = min(tri[:,3]), max(tri[:,3])
+        for wrap in range(math.floor(low/2048),math.floor(high/2048)+1):
+            for i,(left,right) in enumerate(zip(cuts,cuts[1:])):
+                left += 2048*wrap
+                right += 2048*wrap
+                if high < left or low >= right or (high == left and low < high):
+                    continue
+                poly = clip(clip(list(tri),left,1),right,-1)
+                for j in range(2,len(poly)):
+                    piece = np.array([poly[0],poly[j-1],poly[j]])
+                    piece[:,3] = (piece[:,3]-starts[i%3]-2048*(wrap+i//3))/1024
+                    triangles[i%3].append(piece)
+    pixels = np.asarray(image.convert('RGBA'))
+    for start,parts in zip(starts,triangles):
+        if parts:
+            strip = Image.fromarray(pixels[:,(np.arange(1024)+start)%2048])
+            yield strip,np.asarray(parts,dtype='<f4').tobytes()
+
+
+def write_sky(out,batches):
+    out.write(struct.pack('<I',len(batches)))
+    for base,lm,owner,payload in batches:out.write(struct.pack('<HHiI',base,lm,owner,len(payload)//28))
+    for *_,payload in batches:out.write(payload)
 
 
 def pack_level(level, config, sky, dest, rules, texture_limit=128):
@@ -43,6 +94,7 @@ def pack_level(level, config, sky, dest, rules, texture_limit=128):
     index={}
     source_opaque={}
     high_bytes=0
+    optional=[]
     def store(key,load,lightmap=False):
         nonlocal high_bytes
         if key not in index:
@@ -59,6 +111,13 @@ def pack_level(level, config, sky, dest, rules, texture_limit=128):
                 # Bound the added New-3DS base levels per complete stage.
                 if 0<extra<=1024*1024-high_bytes:
                     low=high;high_bytes+=extra
+                elif extra>0 and high[4]==low[4] and high[8+extra:]==low[8:]:
+                    # Preserve the exact lower mip chain on Old and Performance.
+                    # Only opt in if skipping one mip reproduces the old data.
+                    w,h=struct.unpack_from('<HH',high)
+                    if extra==w*h*TEXEL_BYTES[high[4]]:
+                        optional.append(index[key])
+                        low=high
             textures.append(low)
         return index[key]
     white=store('white',lambda:Image.new('RGB',(8,8),'white'))
@@ -193,9 +252,22 @@ def pack_level(level, config, sky, dest, rules, texture_limit=128):
             data.write(struct.pack('<iI',owner,len(faces)//40));data.write(faces)
         chunks.append(data.getvalue())
     skydata=BytesIO()
-    skydata.write(struct.pack('<I',len(sky_batches)))
-    for base,lm,owner,payload in sky_batches:skydata.write(struct.pack('<HHiI',base,lm,owner,len(payload)//28))
-    for *_,payload in sky_batches:skydata.write(payload)
+    write_sky(skydata,sky_batches)
+    if texture_limit==512:
+        # Optional data follows the legacy mesh, outside all room offsets.
+        # Appending strips last keeps every original material index stable.
+        detailed=[]
+        if any(im.width==2048 for _,im,_ in sky):
+            for batch,(_,im,data) in zip(sky_batches,sky,strict=True):
+                if im.width!=2048:
+                    detailed.append(batch)
+                    continue
+                for strip,vertices in panorama_strips(im,data):
+                    detailed.append((len(textures),neutral,-1,vertices))
+                    textures.append(sky_texture(strip))
+        if len(textures)>1024:raise ValueError('Stage texture limit exceeded')
+        skydata.write(struct.pack(f'<4sI{len(optional)}H',b'HQ01',len(optional),*optional))
+        write_sky(skydata,detailed)
     # Offset tables allow the 3DS to read only visible rooms and their shared textures.
     pieces=[skydata.getvalue(),*chunks,*textures]
     offset=36+4*(len(pieces)+1)
@@ -303,7 +375,7 @@ def pack(disc,out,only,force=False,texture_limit=128):
         name=stage.get('worldsphere')
         if (not force and stage['id']!='startup_level' and dest.is_file() and dest.with_suffix('.lights').is_file() and
             dest.with_suffix('.dlg').is_file() and stamp.is_file() and
-            stamp.read_text()==MATERIAL_ENCODING_VERSION and cached_sky_matches(dest,sky_headers(name))):
+            stamp.read_text()==f'{MATERIAL_ENCODING_VERSION}:{texture_limit}' and cached_sky_matches(dest,sky_headers(name))):
             continue
         arc=level_archive(arcs,stage)
         with TemporaryDirectory() as scratch:
@@ -314,7 +386,7 @@ def pack(disc,out,only,force=False,texture_limit=128):
             pack_level(data,stage,sky(name),partial,material_rules(arcs),texture_limit)
             partial.replace(dest)
             pack_lights(data,dest.with_suffix('.lights'))
-            stamp.write_text(MATERIAL_ENCODING_VERSION)
+            stamp.write_text(f'{MATERIAL_ENCODING_VERSION}:{texture_limit}')
             del data
 
 
