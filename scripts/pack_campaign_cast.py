@@ -42,7 +42,7 @@ def pack(disc,source,out):
                 errors.append((skin,'no matching skin'));continue
             src=Path(matches[0]);temp=dest.with_suffix('.partial')
             try:
-                pack_player(read,texture,temp,enemy=True,skin_model=(str(src.parent)+'/',src.name))
+                pack_player(read,texture,temp,enemy=True,skin_model=(src.parent.as_posix()+'/',src.name))
                 temp.replace(dest)
             except (KeyError,ValueError,IndexError) as error:
                 errors.append((skin,str(error)));temp.unlink(missing_ok=True)
