@@ -43,7 +43,7 @@ def pack(disc,out,only=None):
             available[archive]={entry.path.lower() for entry in ras.read_directory(data).entries}
     for cfg in catalog:
         arc=level_archive(archive_root(disc),cfg)
-        path='data/database/levels/'+cfg['directory']+'/'+str(Path(cfg['level']).with_suffix('.ai'))
+        path='data/database/levels/'+cfg['directory']+'/'+Path(cfg['level']).with_suffix('.ai').as_posix()
         nodes=graph(member(arc,path)) if path.lower() in available[arc] else {}
         remap={k:i for i,k in enumerate(nodes)}
         edges=[];rows=[]
