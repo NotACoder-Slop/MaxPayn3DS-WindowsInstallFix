@@ -42,7 +42,7 @@ def pack(disc,source,out,reference_root=None):
     with (arcs/'x_data.ras').open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
         for entry in ras.read_directory(data).entries:
             path=Path(entry.path.lower())
-            if str(path.parent)!='data/database/sounds' or path.suffix!='.txt':continue
+            if path.parent.as_posix()!='data/database/sounds' or path.suffix!='.txt':continue
             script=ras.member_bytes(data,entry).decode('latin1')
             constants=dict(re.findall(r'(?m)^\s*#define\s+(\w+)\s+([\d.]+)',script))
             for name,body in sections(script):
