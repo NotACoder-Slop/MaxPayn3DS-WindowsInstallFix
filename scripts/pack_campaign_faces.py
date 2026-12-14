@@ -30,7 +30,7 @@ def pack(disc,out):
             root=re.sub(r'_(default|normal|live)$','',stem)
             images=[];mask=0
             for j,suffixes in enumerate([('_death','_dead'),('_wounded',),('_grin',)]):
-                keys=[folder+'/'+root+end+'.dds' for folder in [str(Path(model).parent)+'/textures',path+'sharedtextures'] for end in suffixes]
+                keys=[folder+'/'+root+end+'.dds' for folder in [Path(model).parent.as_posix()+'/textures',path+'sharedtextures'] for end in suffixes]
                 key=next((k for k in keys if k in entries),None)
                 if key:
                     encoded=texture(Image.open(BytesIO(read(key))))
