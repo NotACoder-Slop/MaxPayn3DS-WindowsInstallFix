@@ -53,7 +53,7 @@ def pack(disc,source,out):
                     batches[material].append((index,np.asarray(triangles,dtype='<f4')))
             for mat in batches:
                 bitmap=mesh.materials[mat].lower()
-                candidates=[str(Path(model).parent/'textures'/bitmap),'data/database/level_items/sharedtextures/'+bitmap,
+                candidates=[(Path(model).parent/'textures'/bitmap).as_posix(),'data/database/level_items/sharedtextures/'+bitmap,
                             'data/database/weapons/sharedtextures/'+bitmap]
                 tex=next((k for k in candidates if k in lookup),None)
                 if not tex:
