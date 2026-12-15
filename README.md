@@ -1,3 +1,9 @@
+--This fork is a dummy (non-coder) attempt to make it compile on Windows 10 by using Ai to help change the code in the files that were giving issues with successful building. Also testing some new features & control options in this forks other branche(s).--
+
+The releases page on this fork currently has building on windows working through this forks "windows-fix" branch. I may add a second release on the release page (found on the right side of screen on PC or down below on smartphone webpage) with updated features and controls soon.
+
+The original repo readme is below and unchanged:
+
 # MaxPayn3DS
 
 **MaxPayn3DS** is a fan-made native Max Payne port for **Old 3DS and New 3DS**, playable through the Homebrew Launcher. This is an early-access port. You need your own supported Xbox copy.
