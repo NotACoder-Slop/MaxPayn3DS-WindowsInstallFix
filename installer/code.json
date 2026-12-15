@@ -1,17 +1,17 @@
 {
   "builder_format": 1,
   "version": "0.3.2",
-  "source_sha256": "635735e390adae4110ca7f215e124766aef0bfc3ca2abee8135e4ab3b29b3037",
+  "source_sha256": "a9e0b6ac14fecd0c4cdca55585aaa32c3fe417a51fb215154b4681fcea78f537",
   "languages": {
     "en": {
       "files": {
-        "engine.bin": "7caa829d44df03c827e879972f8a2d43169d9fe69f6daa5b906bfa53c9c4f532",
+        "engine.bin": "0f701067a00931d0e3291dafe2099a246ac7eba761fe45107e2948a68f5c1c7f",
         "maxpayne.smdh": "01289fb093a04ef95ca3bbc844ded27fa36c0c742e845928150d294bc283802b"
       }
     },
     "ru": {
       "files": {
-        "engine.bin": "b7d3c15ac7a6ecb9bcd168995458d32889e00827109e12e3f987680a495869d5",
+        "engine.bin": "c9e892d14553c037ad0ba127678c43dcce053ed5dbdd27143c58a73915322448",
         "maxpayne.smdh": "d7e4f7687d2d375026baceb8b80fa93eb130fe30e7c4f2c238ac6eae4ff99f10"
       }
     }
