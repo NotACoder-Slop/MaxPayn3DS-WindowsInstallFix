@@ -72,7 +72,7 @@ static void drain(void *arg){
         }
     }
 }
-static int append(void *arg,const char *bytes,int size){
+static int append(void *arg,const char *bytes,size_t size){
     Journal *j=arg;
     LightLock_Lock(&j->lock);
     unsigned n=(unsigned)size;if(n>LOG_BYTES-j->count)n=LOG_BYTES-j->count;

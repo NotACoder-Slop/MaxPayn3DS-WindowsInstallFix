@@ -264,9 +264,9 @@ static bool valid_settings(const UiSettings *s){
         valid_percent(s->touch_horizontal,AIM_MAX_PERCENT) && valid_percent(s->touch_vertical,AIM_MAX_PERCENT) &&
         abs(s->gyro_bias[0])<=10000 && abs(s->gyro_bias[1])<=10000 && abs(s->gyro_bias[2])<=10000 &&
         s->gyro_deadzone<=GYRO_DEADZONE_MAX && s->world_textures<=3 && s->sky_textures<=4 && s->voice<2 &&
-        s->gyro<2 && s->scheme<4 && s->reticle<3 && s->autoaim<2 && s->lock<2 && s->autoswitch<2 &&
+        s->gyro<2 && s->scheme<4 && s->reticle<4 && s->autoaim<2 && s->lock<2 && s->autoswitch<2 &&
         s->slow_assist<2 && s->recenter<2 && s->quickaim<2 && s->horizontal<=4 && s->vertical<=4 && s->deadzone<=4 &&
-        s->volume<=4 && s->inverted<=1 && s->tips<=1 && s->music<=4;
+        s->volume<=4 && s->inverted<=1 && s->inverted_x<=1 && s->tips<=1 && s->music<=4;
 }
 static bool read_current_settings(const char *path){
     FILE *file=fopen(path,"rb");
@@ -274,7 +274,7 @@ static bool read_current_settings(const char *path){
     UiSettings s=ui_settings;char tag[4];
     bool ok=fread(tag,1,sizeof tag,file)==sizeof tag && !memcmp(tag,"MPS2",4);
     size_t bytes=ok?fread(&s,1,sizeof s,file):0;
-    ok=ok && (bytes==sizeof s || bytes==offsetof(UiSettings,gyro_bias) || bytes==offsetof(UiSettings,gyro_deadzone) || bytes==offsetof(UiSettings,voice)) && fgetc(file)==EOF && valid_settings(&s);
+    ok=ok && (bytes==sizeof s || bytes==offsetof(UiSettings,gyro_bias) || bytes==offsetof(UiSettings,gyro_deadzone) || bytes==offsetof(UiSettings,voice) || bytes==offsetof(UiSettings,inverted_x)) && fgetc(file)==EOF && valid_settings(&s);
     fclose(file);
     if(ok){ui_settings=s;gyro_set_bias(s.gyro_bias);}
     return ok;
@@ -378,7 +378,7 @@ enum Page { ROOT, DIFFICULTY, OPTIONS, SETS, CONTROLS, MOVE, COMBAT, WEAPONS, GE
 enum Action { PRESET,RESUME,TRAIN,NEWGAME,LEAVE,BACK,SUB,CHANGE,INFO,BONUS,AUTHORED,ANIMATIONS,CALIBRATE,QUICKSAVE,QUICKLOAD };
 typedef struct {const char *name;int action,argument;} Entry;
 typedef struct {const char *name;const Entry *list;int count;enum Page parent;} PageDef;
-enum Setting { DEAD,VOLUME,MUSIC,INVERT,TIPS,RETICLE,AUTOAIM,LOCK,AUTOSWITCH,SLOW_ASSIST,RECENTER,QUICKAIM,GYRO_AIM,GYRO_HORIZONTAL,GYRO_VERTICAL,STICK_X,STICK_Y,TOUCH_X,TOUCH_Y,WORLD_TEXTURES,SKY_TEXTURES,VOICE,GYRO_DEADZONE,GRAPHICS_PROFILE };
+enum Setting { DEAD,VOLUME,MUSIC,INVERT,INVERT_X,TIPS,RETICLE,AUTOAIM,LOCK,AUTOSWITCH,SLOW_ASSIST,RECENTER,QUICKAIM,GYRO_AIM,GYRO_HORIZONTAL,GYRO_VERTICAL,STICK_X,STICK_Y,TOUCH_X,TOUCH_Y,WORLD_TEXTURES,SKY_TEXTURES,VOICE,GYRO_DEADZONE,GRAPHICS_PROFILE };
 enum { ROOT_QUICKSAVE=8, ROOT_QUICKLOAD };
 static const Entry root[]={
     {MP_TEXT("Продолжить","Continue"),RESUME,0},{MP_TEXT("Обучение","Tutorial"),SUB,TRAIN_MENU},{MP_TEXT("Новая игра","New Game"),SUB,DIFFICULTY},{MP_TEXT("Загрузка","Load Game"),SUB,LOAD_SLOTS},
@@ -406,7 +406,7 @@ static const Entry graphics[]={
     {MP_TEXT("Текстуры окружения","World Textures"),CHANGE,WORLD_TEXTURES},{MP_TEXT("Текстуры неба","Sky Textures"),CHANGE,SKY_TEXTURES},
     {MP_TEXT("Режим","Preset"),CHANGE,GRAPHICS_PROFILE}};
 static const Entry movement[]={{MP_TEXT("Движение   /   Circle Pad","Move   /   Circle Pad"),INFO,0},{MP_TEXT("Присесть","Crouch"),INFO,1},{MP_TEXT("Прыжок   /   B","Jump   /   B"),INFO,0},{MP_TEXT("Действие   /   A","Interact   /   A"),INFO,0},{"Bullet Time   /   ZL",INFO,2},{MP_TEXT("Прыжок с уклонением","Shoot-Dodge"),INFO,3}};
-static const Entry combat[]={{MP_TEXT("Выстрел   /   R","Fire   /   R"),INFO,0},{MP_TEXT("Перезарядка   /   X","Reload   /   X"),INFO,0},{MP_TEXT("Болеутоляющее   /   SELECT","Painkiller   /   SELECT"),INFO,0},{MP_TEXT("Быстрый прицел","Quick Aim"),CHANGE,QUICKAIM},{MP_TEXT("Инверсия камеры","Invert Camera"),CHANGE,INVERT}};
+static const Entry combat[]={{MP_TEXT("Выстрел   /   R","Fire   /   R"),INFO,0},{MP_TEXT("Перезарядка   /   X","Reload   /   X"),INFO,0},{MP_TEXT("Болеутоляющее   /   SELECT","Painkiller   /   SELECT"),INFO,0},{MP_TEXT("Быстрый прицел","Quick Aim"),CHANGE,QUICKAIM},{MP_TEXT("Инверсия камеры","Invert Camera"),CHANGE,INVERT},{MP_TEXT("Инверсия X","Invert X"),CHANGE,INVERT_X}};
 static const Entry weapons[]={{MP_TEXT("Иконка оружия / Y","Weapon Icon / Y"),INFO,0},{MP_TEXT("Холодное оружие","Melee Weapons"),INFO,0},{MP_TEXT("Пистолеты","Pistols"),INFO,0},{MP_TEXT("Дробовики","Shotguns"),INFO,0},{MP_TEXT("Автоматы","Automatic Weapons"),INFO,0},{MP_TEXT("Метательное оружие","Throwables"),INFO,0},{MP_TEXT("Снайперская винтовка","Sniper Rifle"),INFO,4}};
 static const Entry general[]={{MP_TEXT("Настройка прицела","Reticle"),CHANGE,RETICLE},{MP_TEXT("Мёртвая зона стика","Stick Dead Zone"),CHANGE,DEAD},{MP_TEXT("Автоприцел","Auto Aim"),CHANGE,AUTOAIM},{MP_TEXT("Захват цели","Target Lock"),CHANGE,LOCK},{MP_TEXT("Автосмена оружия","Auto Weapon Switch"),CHANGE,AUTOSWITCH},{MP_TEXT("Подсказки","Hints"),CHANGE,TIPS},{MP_TEXT("Помощь Bullet Time","Bullet Time Assist"),CHANGE,SLOW_ASSIST},{MP_TEXT("Возврат камеры","Recenter Camera"),CHANGE,RECENTER}};
 static const Entry sound[]={{MP_TEXT("Громкость музыки","Music Volume"),CHANGE,MUSIC},{MP_TEXT("Громкость звука","Sound Volume"),CHANGE,VOLUME},{MP_TEXT("Озвучка","Voice"),CHANGE,VOICE}};
@@ -427,7 +427,7 @@ void ui_animation_card(const char *name,unsigned clip,unsigned total){
 static uint8_t *setting(int id) {
     switch(id){case DEAD:return &ui_settings.deadzone;case VOLUME:return &ui_settings.volume;case MUSIC:return &ui_settings.music;case RETICLE:return &ui_settings.reticle;
     case AUTOAIM:return &ui_settings.autoaim;case LOCK:return &ui_settings.lock;case AUTOSWITCH:return &ui_settings.autoswitch;
-    case SLOW_ASSIST:return &ui_settings.slow_assist;case RECENTER:return &ui_settings.recenter;case QUICKAIM:return &ui_settings.quickaim;case INVERT:return &ui_settings.inverted;
+    case SLOW_ASSIST:return &ui_settings.slow_assist;case RECENTER:return &ui_settings.recenter;case QUICKAIM:return &ui_settings.quickaim;case INVERT:return &ui_settings.inverted;case INVERT_X:return &ui_settings.inverted_x;
     case GYRO_AIM:return &ui_settings.gyro;
     case GYRO_HORIZONTAL:return &ui_settings.gyro_horizontal;
     case GYRO_VERTICAL:return &ui_settings.gyro_vertical;
@@ -479,7 +479,7 @@ static bool change(int id,int step){
         else if(id==WORLD_TEXTURES)limit=new_model?4:1;
         else if(id==SKY_TEXTURES)limit=new_model?5:3;
         else if(id==GRAPHICS_PROFILE)limit=new_model?3:1;
-        else if(id==RETICLE)limit=3;
+        else if(id==RETICLE)limit=4;
         else limit=(id>=INVERT)?2:5;
         if(limit==1)return false;
         int current=*value<limit?*value:0;
@@ -768,7 +768,7 @@ static void draw_menu(enum Page page,int selected,int top,bool paused,int card){
             centered(r.x+8,r.y+(new_model?21:32),r.w-16,new_model?17:20,text,PAPER);
         }else if(e->argument==VOICE){
             box(r.x+r.w-82,r.y+5,74,r.h-10,LINE);centered(r.x+r.w-82,r.y+8,74,13,value?"English":MP_TEXT("Русский","Russian"),PAPER);
-        }else if(e->argument==RETICLE){const char *styles[]={MP_TEXT("Крест","Cross"),MP_TEXT("Точка","Dot"),MP_TEXT("Круг","Circle")};text_px(r.x+r.w-65,r.y+7,12,styles[value],PAPER,r.x+r.w-5);}
+        }else if(e->argument==RETICLE){const char *styles[]={MP_TEXT("Крест","Cross"),MP_TEXT("Точка","Dot"),MP_TEXT("Круг","Circle"),MP_TEXT("Нет","None")};text_px(r.x+r.w-65,r.y+7,12,styles[value],PAPER,r.x+r.w-5);}
         else if(e->argument==DEAD || e->argument==VOLUME || e->argument==MUSIC){
             int y=compact?r.y+25:r.y+r.h-23;box(r.x+10,y,r.w-20,4,LINE);box(r.x+10,y,(r.w-20)*value/4,4,ACCENT);
             if(!compact){char text[8];snprintf(text,sizeof text,"%u%%",value*25);text_px(r.x+r.w-50,r.y+3,14,text,PAPER,r.x+r.w-4);}

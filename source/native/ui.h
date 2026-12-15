@@ -13,6 +13,7 @@ typedef struct {
     unsigned char voice;
     unsigned char gyro_deadzone; // 0..10 half-degrees per second
     int16_t gyro_bias[3]; // Calibrated sensor zero in milli-degrees per second
+    unsigned char inverted_x; // Added later; stick and touch only, never gyro
 } UiSettings;
 extern UiSettings ui_settings;
 typedef enum { GRAPHICS_PERFORMANCE, GRAPHICS_QUALITY, GRAPHICS_MAXIMUM } GraphicsMode;

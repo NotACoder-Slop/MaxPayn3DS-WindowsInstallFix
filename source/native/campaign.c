@@ -2554,12 +2554,17 @@ static bool run_map(const char *stage,UiChoice *next,char following[64],const Sa
         if(player_input) {
             GyroLook motion=gyro_read(real,ui_settings.gyro_horizontal,ui_settings.gyro_vertical,ui_settings.gyro_deadzone);
             float turn=cstick_axis(look.dx,ui_settings.deadzone),pitch=cstick_axis(look.dy,ui_settings.deadzone);
-            float manual_yaw=touch_look_angle(turn+!!(held&KEY_DRIGHT)-!!(held&KEY_DLEFT),gesture.dx,real,ui_settings.stick_horizontal,ui_settings.touch_horizontal,false);
-            float manual_pitch=touch_look_angle(pitch+!!(held&KEY_DUP)-!!(held&KEY_DDOWN),gesture.dy,real,ui_settings.stick_vertical,ui_settings.touch_vertical,true);
+            // Invert applies to the stick only; touch and gyro are never inverted.
+            float stick_yaw=touch_look_angle(turn+!!(held&KEY_DRIGHT)-!!(held&KEY_DLEFT),0,real,ui_settings.stick_horizontal,0,false);
+            float touch_yaw=touch_look_angle(0,gesture.dx,real,0,ui_settings.touch_horizontal,false);
+            float manual_yaw=(ui_settings.inverted_x?-stick_yaw:stick_yaw)+touch_yaw;
+            float stick_pitch=touch_look_angle(pitch+!!(held&KEY_DUP)-!!(held&KEY_DDOWN),0,real,ui_settings.stick_vertical,0,true);
+            float touch_pitch=touch_look_angle(0,gesture.dy,real,0,ui_settings.touch_vertical,true);
+            float manual_pitch=(ui_settings.inverted?-stick_pitch:stick_pitch)+touch_pitch;
             styles[0].manual_turn=manual_yaw/inventory.zoom;
             p.yaw+=styles[0].manual_turn+motion.yaw/inventory.zoom;
             float angle=(manual_pitch+motion.pitch)/inventory.zoom;
-            p.pitch=fminf(1.25f,fmaxf(-1.25f,p.pitch+(ui_settings.inverted?-angle:angle)));
+            p.pitch=fminf(1.25f,fmaxf(-1.25f,p.pitch+angle));
             bool looking=motion.yaw || motion.pitch || turn || pitch || gesture.dx || gesture.dy || (held&(KEY_DUP|KEY_DDOWN|KEY_DLEFT|KEY_DRIGHT));
             look_idle=looking?0:look_idle+real;
             if(ui_settings.recenter && look_idle>.65f && fabsf(x)+fabsf(z)>.1f && inventory.zoom==1)

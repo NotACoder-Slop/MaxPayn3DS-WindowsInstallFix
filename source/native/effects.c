@@ -126,7 +126,11 @@ void effects_prepare(const Effects *fx,const Camera *camera,unsigned zoom,bool i
         rect(center,camera->right,camera->up,.065f*scale,.050f*scale,.008f*scale,.008f*scale);
     }
     interaction_end=count;
-    if (zoom>1) {
+    if (ui_settings.reticle==3) {
+        // TEST: same vertex layout as Cross (two quads), but zero-size so nothing is visible.
+        rect(center,camera->right,camera->up,0,0,0,0);
+        rect(center,camera->right,camera->up,0,0,0,0);
+    } else if (zoom>1) {
         rect(center,camera->right,camera->up,0,0,.007f*scale,.0028f*scale);
         rect(center,camera->right,camera->up,0,0,.0028f*scale,.007f*scale);
     } else if(ui_settings.reticle==1) {

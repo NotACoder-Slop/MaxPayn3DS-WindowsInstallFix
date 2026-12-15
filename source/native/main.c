@@ -250,10 +250,15 @@ static bool play_level(RoomId first,UiChoice *next) {
         float turn=cstick_axis(look.dx,ui_settings.deadzone)+(!!(held&KEY_DRIGHT)-!!(held&KEY_DLEFT));
         float pitch=cstick_axis(look.dy,ui_settings.deadzone)+(!!(held&KEY_DUP)-!!(held&KEY_DDOWN));
         GyroLook motion=gyro_read(dt,ui_settings.gyro_horizontal,ui_settings.gyro_vertical,ui_settings.gyro_deadzone);
-        float manual_yaw=touch_look_angle(turn,gesture.dx,dt,ui_settings.stick_horizontal,ui_settings.touch_horizontal,false);
-        float manual_pitch=touch_look_angle(pitch,gesture.dy,dt,ui_settings.stick_vertical,ui_settings.touch_vertical,true);
+        // Invert applies to the stick only; touch and gyro are never inverted.
+        float stick_yaw=touch_look_angle(turn,0,dt,ui_settings.stick_horizontal,0,false);
+        float touch_yaw=touch_look_angle(0,gesture.dx,dt,0,ui_settings.touch_horizontal,false);
+        float stick_pitch=touch_look_angle(pitch,0,dt,ui_settings.stick_vertical,0,true);
+        float touch_pitch=touch_look_angle(0,gesture.dy,dt,0,ui_settings.touch_vertical,true);
+        float manual_yaw=(ui_settings.inverted_x?-stick_yaw:stick_yaw)+touch_yaw;
+        float manual_pitch=(ui_settings.inverted?-stick_pitch:stick_pitch)+touch_pitch;
         p.yaw+=(manual_yaw+motion.yaw)/zoom;
-        p.pitch=fminf(1.25f,fmaxf(-1.25f,p.pitch+(manual_pitch+motion.pitch)*(ui_settings.inverted?-1.f:1.f)/zoom));
+        p.pitch=fminf(1.25f,fmaxf(-1.25f,p.pitch+(manual_pitch+motion.pitch)/zoom));
         bool crouch_tap=gesture.pressed==TOUCH_CROUCH;
         bool jump_tap=gesture.pressed==TOUCH_JUMP;
         if(crouch_tap || jump_tap)touch.origin=TOUCH_NONE;
