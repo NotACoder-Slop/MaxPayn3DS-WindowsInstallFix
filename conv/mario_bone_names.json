@@ -1,0 +1,11 @@
+{
+  "_note": "Names follow MaxPayn3DS pack_player.py conventions (pelvis, upleg/loleg/foot, uparm/loarm/hand, gun, effect bones). Row index = bone index in mario.actor. Row 20 is the gun socket (copy of right hand). Side is by SM64 name (left_* = '-l'); confirm on screen. Neck has no separate Mario bone, so it is left null (engine falls back).",
+  "names": {
+    "0": "pelvis", "1": "butt", "2": "spine", "3": "head", "4": "shoulders",
+    "5": "uparm-l", "6": "loarm-l", "7": "hand-l", "8": "clavicle-r",
+    "9": "uparm-r", "10": "loarm-r", "11": "hand-r", "12": "hip-r",
+    "13": "upleg-l", "14": "loleg-l", "15": "foot-l", "16": "hip-l",
+    "17": "upleg-r", "18": "loleg-r", "19": "foot-r", "20": "gun"
+  },
+  "effect_bones": {"neck": null, "head": 3, "pelvis": 0, "shoulders": 4, "foot-l": 15, "foot-r": 19}
+}

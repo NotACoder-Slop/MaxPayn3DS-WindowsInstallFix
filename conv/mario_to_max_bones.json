@@ -1,0 +1,27 @@
+{
+ "_note": "Mario bone index -> Max bone name (from Payne_Max_L0.skd / Widepose.kf2). None = no Max equivalent yet (clavicle/hip) or gun socket (uses Hand-R).",
+ "map": {
+  "0": "Pelvis",
+  "1": "Belt",
+  "2": "Torso",
+  "3": "Head",
+  "4": "shoulders",
+  "5": "UpArm-L",
+  "6": "LoArm-L",
+  "7": "Hand-L",
+  "9": "UpArm-R",
+  "10": "LoArm-R",
+  "11": "Hand-R",
+  "13": "UpLeg-L",
+  "14": "LoLeg-L",
+  "15": "Foot-L",
+  "17": "UpLeg-R",
+  "18": "LoLeg-R",
+  "19": "Foot-R",
+  "8": null,
+  "12": null,
+  "16": null,
+  "20": null
+ },
+ "gun_socket_source": "Hand-R"
+}

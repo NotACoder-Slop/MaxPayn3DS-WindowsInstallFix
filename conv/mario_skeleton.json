@@ -1,0 +1,4430 @@
+{
+ "bones": [
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_butt)",
+   "parent": 0,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_butt)"
+   ]
+  },
+  {
+   "name": "mario_torso",
+   "parent": 1,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 2,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": 2,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm)",
+   "parent": 4,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm)"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 5,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 2,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm)",
+   "parent": 7,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm)"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 8,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_thigh)",
+   "parent": 10,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_thigh)"
+   ]
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 11,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot)",
+   "parent": 12,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh)",
+   "parent": 14,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh)"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 15,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 16,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_butt",
+   "parent": 18,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_butt"
+   ]
+  },
+  {
+   "name": "mario_torso",
+   "parent": 19,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 20,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm",
+   "parent": 22,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 23,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 24,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open",
+   "parent": 24,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed",
+   "parent": 24,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed",
+   "parent": 24,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed",
+   "parent": 24,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm",
+   "parent": 30,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 31,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 32,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_right_hand_open",
+   "parent": 32,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 32,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 32,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap",
+    "mario_right_hand_cap_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_thigh",
+   "parent": 37,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 38,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot",
+   "parent": 39,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh",
+   "parent": 41,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 42,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 43,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_torso_shared_dl",
+   "parent": 45,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_torso_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 46,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": 46,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm_shared_dl",
+   "parent": 48,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 49,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 50,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 50,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 50,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 50,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 50,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 45,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm_shared_dl",
+   "parent": 56,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 57,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 45,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 59,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot_shared_dl",
+   "parent": 60,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 45,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh_shared_dl",
+   "parent": 62,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 63,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 64,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_butt",
+   "parent": 66,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_butt"
+   ]
+  },
+  {
+   "name": "mario_metal_torso_shared_dl",
+   "parent": 67,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_torso_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 68,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm_shared_dl",
+   "parent": 70,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 71,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 72,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 72,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 72,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 72,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 72,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm_shared_dl",
+   "parent": 78,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 79,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 80,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_open",
+   "parent": 80,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 80,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 80,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl",
+    "mario_metal_right_hand_cap_shared_dl_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_left_thigh",
+   "parent": 85,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 86,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot_shared_dl",
+   "parent": 87,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh_shared_dl",
+   "parent": 89,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 90,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 91,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_butt)",
+   "parent": 93,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_butt)"
+   ]
+  },
+  {
+   "name": "mario_torso",
+   "parent": 94,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 95,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": 95,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm)",
+   "parent": 97,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm)"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 98,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 95,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm)",
+   "parent": 100,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm)"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 101,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 94,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_thigh)",
+   "parent": 103,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_thigh)"
+   ]
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 104,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot)",
+   "parent": 105,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 94,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh)",
+   "parent": 107,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh)"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 108,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 109,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_butt",
+   "parent": 111,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_butt"
+   ]
+  },
+  {
+   "name": "mario_torso",
+   "parent": 112,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 113,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm",
+   "parent": 115,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 116,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 117,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open",
+   "parent": 117,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed",
+   "parent": 117,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed",
+   "parent": 117,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed",
+   "parent": 117,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm",
+   "parent": 123,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 124,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 125,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_right_hand_open",
+   "parent": 125,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 125,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 125,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap",
+    "mario_right_hand_cap_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_thigh",
+   "parent": 130,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 131,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot",
+   "parent": 132,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh",
+   "parent": 134,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 135,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 136,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_torso_shared_dl",
+   "parent": 138,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_torso_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 139,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": 139,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm_shared_dl",
+   "parent": 141,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 142,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 143,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 143,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 143,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 143,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 143,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 138,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm_shared_dl",
+   "parent": 149,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 150,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 138,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 152,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot_shared_dl",
+   "parent": 153,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 138,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh_shared_dl",
+   "parent": 155,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 156,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 157,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_butt",
+   "parent": 159,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_butt"
+   ]
+  },
+  {
+   "name": "mario_metal_torso_shared_dl",
+   "parent": 160,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_torso_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 161,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_left_arm_shared_dl",
+   "parent": 163,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_forearm_shared_dl",
+   "parent": 164,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 165,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 165,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 165,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 165,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_closed_shared_dl",
+   "parent": 165,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_arm_shared_dl",
+   "parent": 171,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_forearm_shared_dl",
+   "parent": 172,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 173,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_open",
+   "parent": 173,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 173,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 173,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl",
+    "mario_metal_right_hand_cap_shared_dl_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_left_thigh",
+   "parent": 178,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_left_leg_shared_dl",
+   "parent": 179,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_foot_shared_dl",
+   "parent": 180,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_right_thigh_shared_dl",
+   "parent": 182,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_right_leg_shared_dl",
+   "parent": 183,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 184,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_butt)",
+   "parent": 186,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_butt)"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_torso",
+   "parent": 187,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 188,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": 188,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_left_arm)",
+   "parent": 190,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_arm)"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_forearm_shared_dl",
+   "parent": 191,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 188,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_arm)",
+   "parent": 193,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_arm)"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_forearm_shared_dl",
+   "parent": 194,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 187,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_left_thigh)",
+   "parent": 196,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_thigh)"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_leg_shared_dl",
+   "parent": 197,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_foot)",
+   "parent": 198,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 187,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_thigh)",
+   "parent": 200,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_thigh)"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_leg_shared_dl",
+   "parent": 201,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 202,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_butt",
+   "parent": 204,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_butt"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_torso",
+   "parent": 205,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 206,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_left_arm",
+   "parent": 208,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_arm"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_forearm_shared_dl",
+   "parent": 209,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 210,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open",
+   "parent": 210,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed",
+   "parent": 210,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed",
+   "parent": 210,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed",
+   "parent": 210,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_arm",
+   "parent": 216,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_arm"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_forearm_shared_dl",
+   "parent": 217,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 218,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_right_hand_open",
+   "parent": 218,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 218,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 218,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap",
+    "mario_right_hand_cap_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_left_thigh",
+   "parent": 223,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_leg_shared_dl",
+   "parent": 224,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_foot",
+   "parent": 225,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_thigh",
+   "parent": 227,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_thigh"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_leg_shared_dl",
+   "parent": 228,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 229,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_medium_poly_butt",
+   "parent": 231,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_butt"
+   ]
+  },
+  {
+   "name": "mario_metal_medium_poly_torso",
+   "parent": 232,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 233,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_left_arm_shared_dl",
+   "parent": 235,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_forearm_shared_dl",
+   "parent": 236,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 237,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 237,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed_shared_dl",
+   "parent": 237,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed_shared_dl",
+   "parent": 237,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed_shared_dl",
+   "parent": 237,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_arm_shared_dl",
+   "parent": 243,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_forearm_shared_dl",
+   "parent": 244,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 245,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_open",
+   "parent": 245,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 245,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 245,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl",
+    "mario_metal_right_hand_cap_shared_dl_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_medium_poly_left_thigh",
+   "parent": 250,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_leg_shared_dl",
+   "parent": 251,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_foot_shared_dl",
+   "parent": 252,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_thigh_shared_dl",
+   "parent": 254,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_leg_shared_dl",
+   "parent": 255,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 256,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_medium_poly_butt",
+   "parent": 258,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_butt"
+   ]
+  },
+  {
+   "name": "mario_metal_medium_poly_torso",
+   "parent": 259,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 260,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_left_arm_shared_dl",
+   "parent": 262,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_forearm_shared_dl",
+   "parent": 263,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 264,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 264,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed_shared_dl",
+   "parent": 264,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed_shared_dl",
+   "parent": 264,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_hand_closed_shared_dl",
+   "parent": 264,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_arm_shared_dl",
+   "parent": 270,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_forearm_shared_dl",
+   "parent": 271,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 272,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_open",
+   "parent": 272,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 272,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 272,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl",
+    "mario_metal_right_hand_cap_shared_dl_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_medium_poly_left_thigh",
+   "parent": 277,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_leg_shared_dl",
+   "parent": 278,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_left_foot_shared_dl",
+   "parent": 279,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_medium_poly_right_thigh_shared_dl",
+   "parent": 281,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_medium_poly_right_leg_shared_dl",
+   "parent": 282,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_medium_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 283,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_medium_poly_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_butt)",
+   "parent": 285,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_butt)"
+   ]
+  },
+  {
+   "name": "mario_low_poly_torso",
+   "parent": 286,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 287,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": 287,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_left_arm)",
+   "parent": 289,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_arm)"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_forearm_shared_dl",
+   "parent": 290,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 287,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_arm)",
+   "parent": 292,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_arm)"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_forearm_shared_dl",
+   "parent": 293,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 286,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_left_thigh)",
+   "parent": 295,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_thigh)"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_leg_shared_dl",
+   "parent": 296,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_foot)",
+   "parent": 297,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 286,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_thigh)",
+   "parent": 299,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_thigh)"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_leg_shared_dl",
+   "parent": 300,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 301,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_foot)"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_butt",
+   "parent": 303,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_butt"
+   ]
+  },
+  {
+   "name": "mario_low_poly_torso",
+   "parent": 304,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 305,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_left_arm",
+   "parent": 307,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_arm"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_forearm_shared_dl",
+   "parent": 308,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 309,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open",
+   "parent": 309,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed",
+   "parent": 309,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed",
+   "parent": 309,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed",
+   "parent": 309,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_arm",
+   "parent": 315,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_arm"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_forearm_shared_dl",
+   "parent": 316,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 317,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_right_hand_open",
+   "parent": 317,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 317,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap"
+   ]
+  },
+  {
+   "name": "mario_right_hand_cap",
+   "parent": 317,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_right_hand_cap",
+    "mario_right_hand_cap_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_left_thigh",
+   "parent": 322,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_leg_shared_dl",
+   "parent": 323,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_foot",
+   "parent": 324,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_thigh",
+   "parent": 326,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_thigh"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_leg_shared_dl",
+   "parent": 327,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 328,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_low_poly_butt",
+   "parent": 330,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_butt"
+   ]
+  },
+  {
+   "name": "mario_metal_low_poly_torso",
+   "parent": 331,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 332,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_left_arm_shared_dl",
+   "parent": 334,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_forearm_shared_dl",
+   "parent": 335,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 336,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 336,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed_shared_dl",
+   "parent": 336,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed_shared_dl",
+   "parent": 336,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed_shared_dl",
+   "parent": 336,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_arm_shared_dl",
+   "parent": 342,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_forearm_shared_dl",
+   "parent": 343,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 344,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_open",
+   "parent": 344,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 344,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 344,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl",
+    "mario_metal_right_hand_cap_shared_dl_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_low_poly_left_thigh",
+   "parent": 349,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_leg_shared_dl",
+   "parent": 350,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_foot_shared_dl",
+   "parent": 351,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_thigh_shared_dl",
+   "parent": 353,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_leg_shared_dl",
+   "parent": 354,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 355,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_right_foot"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_low_poly_butt",
+   "parent": 357,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_butt"
+   ]
+  },
+  {
+   "name": "mario_metal_low_poly_torso",
+   "parent": 358,
+   "offset": [
+    68,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_torso"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 359,
+   "offset": [
+    87,
+    0,
+    0
+   ],
+   "dl": []
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    67,
+    -10,
+    79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_left_arm_shared_dl",
+   "parent": 361,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_forearm_shared_dl",
+   "parent": 362,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 363,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_left_hand_open_shared_dl",
+   "parent": 363,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_left_hand_open_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed_shared_dl",
+   "parent": 363,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed_shared_dl",
+   "parent": 363,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_hand_closed_shared_dl",
+   "parent": 363,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_hand_closed_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    68,
+    -10,
+    -79
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_arm_shared_dl",
+   "parent": 369,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_arm_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_forearm_shared_dl",
+   "parent": 370,
+   "offset": [
+    65,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_forearm_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 371,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_right_hand_closed"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_open",
+   "parent": 371,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_open"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 371,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_metal_right_hand_cap_shared_dl",
+   "parent": 371,
+   "offset": [
+    60,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_right_hand_cap_shared_dl",
+    "mario_metal_right_hand_cap_shared_dl_wings"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_metal_low_poly_left_thigh",
+   "parent": 376,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_left_thigh"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_leg_shared_dl",
+   "parent": 377,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_left_foot_shared_dl",
+   "parent": 378,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_left_foot_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": -1,
+   "offset": [
+    13,
+    -8,
+    -42
+   ],
+   "dl": []
+  },
+  {
+   "name": "mario_low_poly_right_thigh_shared_dl",
+   "parent": 380,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_thigh_shared_dl"
+   ]
+  },
+  {
+   "name": "mario_low_poly_right_leg_shared_dl",
+   "parent": 381,
+   "offset": [
+    89,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_low_poly_right_leg_shared_dl"
+   ]
+  },
+  {
+   "name": "NULL",
+   "parent": 382,
+   "offset": [
+    67,
+    0,
+    0
+   ],
+   "dl": [
+    "mario_metal_low_poly_right_foot"
+   ]
+  }
+ ]
+}
